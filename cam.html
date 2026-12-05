@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="scrapbook">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2b2620">
+<title>Booth camera</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="companion.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="web.css">
+</head>
+<body>
+<video id="camVideo" autoplay playsinline muted></video>
+<div id="camIntro" class="intro paper">
+  <h1 class="marker">Booth camera</h1>
+  <p>This phone will be the camera for the photobooth tablet. Put it on a tripod facing the guests and keep it plugged in. Stay on the same Wi-Fi as the tablet.</p>
+  <div class="facing">
+    <button id="faceBack" class="chip on">Back camera</button>
+    <button id="faceFront" class="chip">Front (selfie) camera</button>
+  </div>
+  <button id="camStart" class="sticker marker">Start camera</button>
+  <p id="camErr" class="err"></p>
+</div>
+<div id="camBar" class="cam-bar hidden">
+  <button id="camFlip" class="chip">Switch camera</button>
+  <span id="camState">Connecting to the booth…</span>
+</div>
+<div id="camCount" class="count marker"></div>
+<div id="camLabel" class="label hidden"></div>
+<div id="flash" class="flash"></div>
+<script src="web-common.js"></script>
+<script src="web-rtc.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const hp = new URLSearchParams(location.hash.slice(1));
+  const o = { url: hp.get('u'), key: hp.get('k'), room: hp.get('r') };
+  PBWeb.applyTheme(hp.get('t') || 'scrapbook', hp.get('a') ? '#' + hp.get('a') : null);
+  if (!o.url || !o.room) { $('camErr').textContent = 'This link is incomplete. Scan the camera code on the booth tablet again.'; $('camStart').disabled = true; }
+  let facing = localStorage.getItem('pb-facing') || 'environment', stream = null, link = null, wake = null;
+  const video = $('camVideo');
+  const chips = () => { $('faceBack').classList.toggle('on', facing === 'environment'); $('faceFront').classList.toggle('on', facing === 'user'); };
+  chips();
+  $('faceBack').onclick = () => { facing = 'environment'; localStorage.setItem('pb-facing', facing); chips(); };
+  $('faceFront').onclick = () => { facing = 'user'; localStorage.setItem('pb-facing', facing); chips(); };
+  async function start() {
+    $('camErr').textContent = '';
+    try {
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    } catch (e) { $('camErr').textContent = 'Camera blocked: allow camera access for this page and try again.'; return; }
+    video.srcObject = stream; await video.play().catch(() => {});
+    video.classList.toggle('mirror', facing === 'user');
+    $('camIntro').classList.add('hidden'); $('camBar').classList.remove('hidden');
+    try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (_) {}
+    if (link) link.stop();
+    link = PBRtc.join(Object.assign({}, o, {
+      stream,
+      capture: () => new Promise((res) => {
+        const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+        if (!c.width) return res(null);
+        c.getContext('2d').drawImage(video, 0, 0); c.toBlob(res, 'image/jpeg', 0.92);
+      }),
+      onMessage: (m) => {
+        if (m.type === 'tick') { $('camCount').textContent = m.n > 0 ? m.n : ''; $('camLabel').textContent = m.label || ''; $('camLabel').classList.toggle('hidden', !m.label); }
+        if (m.type === 'flash') { const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
+      },
+      onState: (t) => { $('camState').textContent = { calling: 'Calling the booth…', connected: 'Connected to the booth ✓', lost: 'Lost the booth, reconnecting…', 'no-booth': 'Booth not answering. Is its camera set to “Another phone”?' }[t] || (t.indexOf('error:') === 0 ? 'Problem: ' + t.slice(6) : t); },
+    }));
+  }
+  $('camStart').onclick = start;
+  $('camFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; localStorage.setItem('pb-facing', facing); start(); };
+  document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && stream) { try { wake = await navigator.wakeLock.request('screen'); } catch (_) {} } });
+})();
+</script>
+</body>
+</html>

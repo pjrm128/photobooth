@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="scrapbook">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2b2620">
+<title>Decorate your photo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="companion.css">
+<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="web.css">
+</head>
+<body>
+<section id="pick" class="intro paper">
+  <h1 class="marker">Decorate a photo</h1>
+  <p>Add filters, stickers, a caption or a doodle, then save it or share it.</p>
+  <div class="btns col narrow">
+    <button id="choose" class="pill accent">Choose a photo</button>
+    <button id="snap" class="pill cream">Take a photo</button>
+  </div>
+  <input id="fileIn" type="file" accept="image/jpeg,image/png,image/heic,image/webp" hidden>
+  <input id="camIn" type="file" accept="image/jpeg,image/png" capture="user" hidden>
+  <p id="pickErr" class="err"></p>
+</section>
+<section id="loading" class="intro paper hidden"><h1 class="marker">One moment…</h1><p id="loadMsg">Getting your photo</p></section>
+<section id="editor" class="r-screen kraft hidden"><div id="edRoot"></div></section>
+<section id="done" class="r-screen review kraft hidden">
+  <h1 class="marker">Looking good!</h1>
+  <div class="mount"><span class="tape"></span><img id="outImg" alt="Your decorated photo"></div>
+  <p class="status" id="doneMsg">Tap Save to keep it on your phone.</p>
+  <div class="btns">
+    <button id="save" class="pill accent">Save or share</button>
+    <button id="again" class="pill cream">Keep editing</button>
+    <button id="another" class="pill ink">Another photo</button>
+  </div>
+</section>
+<script src="stickers.js"></script>
+<script src="editor.js"></script>
+<script src="web-common.js"></script>
+<script src="web-edit.js"></script>
+</body>
+</html>

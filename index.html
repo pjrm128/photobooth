@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-theme="scrapbook">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Photobooth">
+<meta name="theme-color" content="#2b2620">
+<title>Photobooth</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="companion.css">
+<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="web.css">
+</head>
+<body>
+<video id="cam" class="hidden" autoplay playsinline muted></video>
+
+<!-- ===== operator setup ===== -->
+<section id="setup" class="setup hidden">
+  <header class="setup-top">
+    <h1 class="marker">Photobooth setup</h1>
+    <div class="row"><a class="chip" href="edit.html" id="toEdit">Decorate a photo</a><button id="startBooth" class="pill accent">Start booth</button></div>
+  </header>
+  <div class="setup-body">
+    <p id="setupNote" class="note hidden"></p>
+    <div class="card">
+      <h3>Event</h3>
+      <label>Event name <small>({event} on frames)</small><input data-k="event"></label>
+      <label>Welcome title<input data-k="welcome"></label>
+      <label>Welcome subtitle<input data-k="subtitle"></label>
+      <label>Theme
+        <select data-k="theme"><option value="scrapbook">Scrapbook</option><option value="neon">Neon Arcade</option><option value="gala">Golden Gala</option><option value="retro">Retro Groovy</option><option value="minimal">Clean Studio</option></select></label>
+      <label>Accent colour<input data-k="accent" type="color"></label>
+      <label>Operator PIN <small>(asked before leaving the booth; blank = none)</small><input data-k="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <div class="card">
+      <h3>Frames</h3>
+      <p class="tip">Tick the frames guests can pick from.</p>
+      <div id="frameList" class="frame-list"></div>
+      <div class="row"><button id="importFrames" class="chip">Import frames file…</button><button id="resetFrames" class="chip">Built-in frames only</button></div>
+      <input id="framesFile" type="file" accept=".json,application/json" hidden>
+      <p class="tip">Design frames in the desktop app, use Export… there, and open the file here.</p>
+    </div>
+    <div class="card">
+      <h3>Camera</h3>
+      <label>Camera
+        <select id="camSel" data-k="camera"></select></label>
+      <p class="tip" id="camTip">Plug in a USB camera and press Refresh to see it in the list. Choose "Another phone" to use a second phone on a tripod.</p>
+      <div class="row"><button id="camRefresh" class="chip">Refresh</button></div>
+      <div id="wirelessBox" class="hidden">
+        <p class="tip">On the camera phone, scan this code (same Wi-Fi; uses the photo server below to connect):</p>
+        <div id="pairQr" class="pair-qr"></div>
+        <p class="tip" id="pairState">Waiting for the camera phone…</p>
+      </div>
+      <label class="chk"><input data-k="mirror" type="checkbox"> Mirror the preview (selfie style)</label>
+      <label class="chk"><input data-k="mirrorSaved" type="checkbox"> Mirror the saved photos too</label>
+      <label>Countdown (seconds)<input data-k="countdown" type="number" min="1" max="10"></label>
+      <label>Pause between photos (seconds)<input data-k="between" type="number" min="0" max="10" step="0.5"></label>
+      <label>Back to start after (seconds)<input data-k="returnAfter" type="number" min="5" max="300"></label>
+    </div>
+    <div class="card">
+      <h3>Guest customizing</h3>
+      <label class="chk"><input data-k="customize" type="checkbox"> Let guests customize their photo</label>
+      <div class="cust-on">
+        <label class="chk"><input data-k="edFilters" type="checkbox"> Filters</label>
+        <label class="chk"><input data-k="edStickers" type="checkbox"> Stickers and props</label>
+        <label class="chk"><input data-k="edCaption" type="checkbox"> Caption or message</label>
+        <label class="chk"><input data-k="edDraw" type="checkbox"> Draw and doodle</label>
+        <label>Finish on its own after (seconds)<input data-k="editTime" type="number" min="15" max="300"></label>
+        <label>Ready-made captions <small>(one per line)</small><textarea data-k="captions" rows="4"></textarea></label>
+        <label class="chk"><input data-k="builtinStickers" type="checkbox"> Built-in stickers</label>
+        <div id="myStickers" class="my-stickers"></div>
+        <div class="row"><button id="addSticker" class="chip">Add your own stickers…</button></div>
+        <input id="stickerFile" type="file" accept="image/png,image/webp" multiple hidden>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Photo look</h3>
+      <label>Brightness <b id="v-lookBright"></b><input data-k="lookBright" type="range" min="60" max="140"></label>
+      <label>Contrast <b id="v-lookContrast"></b><input data-k="lookContrast" type="range" min="60" max="140"></label>
+      <label>Colour <b id="v-lookSat"></b><input data-k="lookSat" type="range" min="0" max="200"></label>
+      <label>Soft skin<select data-k="beauty"><option value="off">Off</option><option value="low">Light</option><option value="med">Medium</option><option value="high">Strong</option></select></label>
+      <label>Background<select data-k="bgMode"><option value="off">Keep the real background</option><option value="green">Replace a green screen</option><option value="ai">Remove the background with AI</option></select></label>
+      <div class="bg-on">
+        <label>New background colour<input data-k="bgColor" type="color"></label>
+        <div class="row"><button id="bgPick" class="chip">Use a picture…</button><button id="bgClear" class="chip">Use the colour</button></div>
+        <input id="bgFile" type="file" accept="image/*" hidden>
+        <img id="bgThumb" class="bg-thumb hidden" alt="Background picture">
+        <label class="green-on">Green screen strength <b id="v-greenTol"></b><input data-k="greenTol" type="range" min="10" max="120"></label>
+      </div>
+      <div class="row"><button id="lookTest" class="chip">Test shot</button><button id="lookReset" class="chip">Reset look</button></div>
+      <p class="tip" id="lookNote"></p>
+      <img id="lookImg" class="look-preview hidden" alt="Test shot">
+    </div>
+    <div class="card">
+      <h3>After the photo</h3>
+      <label class="chk"><input data-k="allowSave" type="checkbox"> Save / share button (AirDrop, Photos, messages…)</label>
+      <label class="chk"><input data-k="allowPrint" type="checkbox"> Print button (AirPrint or the device's printer)</label>
+      <label class="chk"><input data-k="qr" type="checkbox"> QR code so guests get the photo on their phone</label>
+      <div class="qr-on">
+        <label>Photo server URL <small>(the same Apps Script server as the desktop app)</small><input data-k="uploadUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label>Booth key<input data-k="uploadKey" type="password" autocomplete="off"></label>
+        <label>Google Drive folder <small>(link; blank = "Photobooth - event name")</small><input data-k="driveFolder"></label>
+        <div class="row"><button id="testServer" class="chip">Test connection</button></div>
+        <p class="tip" id="serverNote">Quickest: in the desktop app open Phones &amp; tablets → "Booth on a phone or tablet" and scan its code with this device. It fills these in.</p>
+      </div>
+      <label class="chk"><input data-k="keepLocal" type="checkbox"> Keep every photo on this device until you export them</label>
+      <div class="row"><button id="exportAll" class="chip">Save all photos (<span id="localCount">0</span>)</button><button id="clearAll" class="chip">Delete them from this device</button></div>
+    </div>
+    <p class="tip center">Tip: add this page to the home screen, then use Guided Access (iPad) or screen pinning (Android) so guests stay in the booth.</p>
+  </div>
+</section>
+
+<!-- ===== guest screens ===== -->
+<section id="attract" class="r-screen hidden">
+  <div class="preview-wrap" id="previewWrap"><span class="tape tl"></span><span class="tape tr"></span><p id="camErr" class="cam-err hidden"></p></div>
+  <div class="panel paper torn">
+    <button id="gear" class="gear-btn" aria-label="Operator setup">⚙</button>
+    <i class="doodle d-star acc" style="top:30px;right:20px"></i>
+    <i class="doodle d-heart acc sm" style="bottom:18px;left:16px"></i>
+    <h1 id="title" class="marker">Strike a pose!</h1>
+    <p id="sub" class="sub">Pick a frame, then tap start</p>
+    <div id="frames" class="frames"></div>
+    <button id="start" class="sticker marker">Start!</button>
+  </div>
+</section>
+<section id="shoot" class="r-screen hidden">
+  <div id="shootWrap" class="shoot-wrap"></div>
+  <div id="label" class="label"></div>
+  <div id="count" class="count marker"></div>
+</section>
+<section id="edit" class="r-screen kraft hidden"><div id="edRoot"></div></section>
+<section id="result" class="r-screen review kraft hidden">
+  <i class="doodle d-spark" style="top:14px;left:14px"></i>
+  <i class="doodle d-confetti acc" style="top:14px;right:16px"></i>
+  <div class="result-wrap">
+    <div class="mount"><span class="tape"></span><img id="resultImg" alt="Your photo"></div>
+    <div class="result-side">
+      <h1 class="marker">Looking good!</h1>
+      <div id="qr" class="qr-card hidden"><i class="clip"></i><div id="qrImg"></div><p id="qrText">Scan for your copy</p></div>
+      <p id="status" class="status"></p>
+      <div class="btns">
+        <button id="saveBtn" class="pill accent hidden">Save or share</button>
+        <button id="printBtn" class="pill accent hidden">Print</button>
+        <button id="retake" class="pill cream">Retake</button>
+        <button id="done" class="pill ink">Done</button>
+      </div>
+      <div class="timer"><div id="timerBar"></div></div>
+    </div>
+  </div>
+</section>
+<div id="flash" class="flash"></div>
+
+<div id="pinBox" class="sheet-ask hidden">
+  <div class="sheet-card paper">
+    <h1 class="marker">Operator PIN</h1>
+    <input id="pinIn" class="ed-input" type="password" inputmode="numeric" autocomplete="off">
+    <div class="btns"><button id="pinCancel" class="pill cream">Cancel</button><button id="pinOk" class="pill accent">Open setup</button></div>
+  </div>
+</div>
+
+<script src="qrcode.js"></script>
+<script src="core.js"></script>
+<script src="stickers.js"></script>
+<script src="editor.js"></script>
+<script src="web-common.js"></script>
+<script src="web-rtc.js"></script>
+<script src="web-booth.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+/* Phone/tablet pages (web booth, photo editor, camera phone). Builds on companion.css + themes.css. */
+.hidden { display: none !important; }
+.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 12px; font-weight: 800; z-index: 60; transition: transform .25s; max-width: 90vw; text-align: center; }
+.toast.on { transform: translate(-50%, 0); }
+.btns.narrow, .narrow { max-width: 340px; width: 100%; }
+.center { text-align: center; }
+#cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+#cam.mirror, #camVideo.mirror { transform: scaleX(-1); }
+#camVideo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+.cam-err { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--paper); color: var(--ink); padding: 14px 18px; border-radius: 12px; font-weight: 800; max-width: 80%; text-align: center; z-index: 4; }
+.shoot-wrap { position: fixed; inset: 0; background: #000; }
+.gear-btn { position: absolute; top: 18px; left: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.12); color: var(--ink); font-size: 20px; opacity: .55; z-index: 4; }
+#attract { display: flex; flex-direction: column; }
+#attract .preview-wrap { flex: 1; min-height: 0; position: relative; }
+#attract .panel { z-index: 2; }
+#attract .frame canvas { display: block; max-height: 110px; max-width: 140px; margin: 0 auto; }
+/* tablet in landscape: camera left, panel right */
+@media (min-aspect-ratio: 5/4) {
+  #attract { flex-direction: row; }
+  #attract .panel { width: min(46vw, 520px); margin: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; clip-path: none; }
+  :is([data-theme="scrapbook"], [data-theme="retro"], :root:not([data-theme])) #attract .sticker { width: 150px; height: 150px; font-size: 30px; }
+  #attract .frames { gap: 10px; }
+  #attract .frame { min-width: 92px; }
+  #attract .frame canvas { max-height: 88px; max-width: 100px; }
+}
+/* result */
+.result-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.result-side { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 520px; }
+.result-side h1 { margin: 0; font-size: 34px; }
+.timer { height: 6px; width: 100%; background: rgba(0,0,0,.12); border-radius: 3px; overflow: hidden; }
+.timer div { height: 100%; width: 100%; background: var(--accent); }
+@media (min-aspect-ratio: 5/4) {
+  #result { justify-content: center; }
+  .result-wrap { flex-direction: row; justify-content: center; align-items: center; height: 100%; }
+  .result-wrap .mount img { max-width: 56vw; max-height: 80vh; }
+  .result-side { width: min(380px, 36vw); }
+}
+.qr-card svg { width: 150px; height: 150px; }
+/* setup */
+.setup { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); }
+.setup-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: max(12px, env(safe-area-inset-top)) 16px 12px; background: var(--ink); color: var(--paper); }
+.setup-top h1 { margin: 0; font-size: 24px; color: var(--paper); }
+.setup-top .row { display: flex; gap: 8px; align-items: center; }
+.setup-top .pill { flex: none; padding: 10px 18px; font-size: 16px; min-width: 0; }
+.setup-top .chip { color: var(--paper); border-color: var(--paper); text-decoration: none; font-size: 14px; }
+.setup-body { flex: 1; overflow-y: auto; padding: 16px 16px max(30px, env(safe-area-inset-bottom)); display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-content: start; user-select: text; -webkit-user-select: text; }
+.setup-body > .tip, .setup-body > .note { grid-column: 1 / -1; }
+.card { background: var(--white, #fff); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; font-size: 19px; }
+.card label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 14px; }
+.card label small { font-weight: 600; color: var(--soft); }
+.card label b { color: var(--accent); }
+.card label.chk { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
+.card input:not([type=checkbox]):not([type=range]):not([type=color]), .card select, .card textarea { font: inherit; font-size: 16px; padding: 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 8px; background: #fff; color: #2b2620; width: 100%; box-sizing: border-box; }
+.card input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
+.card input[type=range] { width: 100%; accent-color: var(--accent); }
+.card input[type=color] { width: 70px; height: 40px; border: 0; padding: 0; background: none; }
+.card .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.card .chip { font-size: 14px; padding: 8px 12px; }
+.tip { margin: 0; color: var(--soft); font-size: 14px; font-weight: 600; }
+.note { margin: 0; background: #2f6f4f; color: #fff; padding: 10px 14px; border-radius: 10px; font-weight: 800; }
+.frame-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.frame-item { flex-direction: column !important; align-items: center; gap: 4px; font-size: 13px !important; border: 1px solid rgba(0,0,0,.12); border-radius: 8px; padding: 8px; }
+.frame-item canvas { box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.my-stickers { display: flex; flex-wrap: wrap; gap: 8px; }
+.my-stickers div { position: relative; width: 56px; height: 56px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; }
+.my-stickers img { width: 100%; height: 100%; object-fit: contain; }
+.my-stickers button { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #b3361b; color: #fff; padding: 0; }
+.bg-thumb { max-width: 160px; max-height: 100px; border-radius: 6px; }
+.look-preview { width: 100%; border-radius: 8px; }
+.pair-qr { width: 200px; height: 200px; background: #fff; padding: 6px; border-radius: 8px; }
+.pair-qr svg { width: 100%; height: 100%; }
+[data-theme] .setup .card { color: #2b2620; background: #fff; }
+[data-theme] .setup .card .tip, [data-theme] .setup .card small { color: #7a6a55; }
+[data-theme] .setup .card .chip { color: #2b2620; border-color: #2b2620; }
+[data-theme] .setup { background: #f3efe8; }
+/* ---- phones and portrait tablets: give the camera the room, keep the controls compact ---- */
+@media (max-aspect-ratio: 5/4) {
+  #attract .preview-wrap { flex: 1 1 58%; }
+  #attract .panel { flex: none; padding: 22px 0 max(16px, env(safe-area-inset-bottom)); }
+  #attract .panel h1 { font-size: clamp(28px, 8vw, 54px); padding: 0 16px; }
+  #attract .panel .sub { margin: 4px 0 10px; }
+  #attract .frames { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 12px 18px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #attract .frames::-webkit-scrollbar { display: none; }
+  #attract .frames > * { flex: none; scroll-snap-align: center; }
+  #attract .frames > :first-child { margin-left: auto; }
+  #attract .frames > :last-child { margin-right: auto; }
+  #attract .frame { min-width: 84px; }
+  #attract .frame canvas { max-height: 78px; max-width: 96px; }
+  :is([data-theme="scrapbook"], [data-theme="retro"], :root:not([data-theme])) #attract .sticker { width: 118px; height: 118px; font-size: 26px; margin: 8px 0 4px; }
+  .result-wrap .mount img { max-width: 84vw; }
+  .result-side h1 { font-size: 30px; }
+  #result { padding-top: max(18px, env(safe-area-inset-top)); }
+  .result-wrap { gap: 10px; }
+  .result-wrap .mount img { max-height: 36vh; }
+  .result-side { gap: 8px; }
+  .qr-card { padding: 10px 12px; }
+  .qr-card svg { width: 104px; height: 104px; }
+  .qr-card p { font-size: 14px; margin: 4px 0 0; }
+}
+@media (max-aspect-ratio: 5/4) and (min-width: 700px) {
+  #attract .frame canvas { max-height: 110px; max-width: 130px; }
+  :is([data-theme="scrapbook"], [data-theme="retro"], :root:not([data-theme])) #attract .sticker { width: 150px; height: 150px; font-size: 32px; }
+  .result-wrap .mount img { max-height: 54vh; }
+}
+.pill { white-space: nowrap; }
+/* result buttons, every size: two even columns, a lone save/print button gets the full row */
+.result-side .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.result-side .btns .pill { min-width: 0; padding: 14px 10px; font-size: 17px; }
+#saveBtn:has(+ #printBtn.hidden), #saveBtn.hidden + #printBtn { grid-column: 1 / -1; }
+/* big tablets in landscape: larger frame choices and start button */
+@media (min-aspect-ratio: 5/4) and (min-width: 900px) {
+  #attract .frames { gap: 14px; margin: 10px 0 6px; }
+  #attract .frame { min-width: 100px; }
+  #attract .frame canvas { max-height: 120px; max-width: 96px; }
+  :is([data-theme="scrapbook"], [data-theme="retro"], :root:not([data-theme])) #attract .sticker { width: 170px; height: 170px; font-size: 34px; }
+  #attract .panel .sub { font-size: 18px; }
+  .result-wrap { gap: 48px; }
+  .result-side h1 { font-size: 42px; }
+  .result-side .btns .pill { padding: 16px 12px; font-size: 19px; }
+}
+/* pill-shaped start buttons (neon, gala, minimal): just scale the text and padding down on phones */
+@media (max-aspect-ratio: 5/4) {
+  :is([data-theme="neon"], [data-theme="gala"], [data-theme="minimal"]) #attract .sticker { padding: 18px 44px; font-size: 26px; margin: 10px 0 6px; }
+}
