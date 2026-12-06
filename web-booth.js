@@ -23,6 +23,7 @@ const DESIGNS = ['film', 'confetti', 'polaroidStack', 'gala', 'neon', 'retro', '
 const extraFrames = () => DESIGNS.map((k) => Object.assign(newFrame(k), { enabled: false }));
 let frames = load('pbweb-frames', null) || ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(extraFrames());
 const firstRun = !localStorage.getItem('pbweb-frames');
+{ const up = PBCore.upgradeFrames(frames, S.accent); if (up) { frames = up; setTimeout(persist, 0); } }
 if (!firstRun && !localStorage.getItem('pbweb-designs')) { // add the built-in designs once to an existing booth, skipping any it already has
   const have = new Set(frames.map((f) => f.name)); frames = frames.concat(extraFrames().filter((f) => !have.has(f.name))); setTimeout(persist, 0);
 }

@@ -19,10 +19,10 @@ const artSlots = (k) => PBArt.L[k].map((s) => slot(s.x, s.y, s.w, s.h, s.shot, s
 
 const XMAS_TXT = { color: '#fffdf8', font: 'Georgia', italic: true };
 const PRESETS = {
-  strip: { label: 'Classic strip (2×6, 4 photos)', make: () => ({ name: 'Classic strip', w: 600, h: 1800, bg: '#ffffff',
+  strip: { label: 'Classic strip (2\u00d76, 4 photos)', make: () => ({ name: 'Classic strip', w: 600, h: 1800, bg: '#ffffff',
     layers: [slot(40, 40, 520, 330, 1), slot(40, 400, 520, 330, 2), slot(40, 760, 520, 330, 3), slot(40, 1120, 520, 330, 4),
       txt('{event}', 300, 1560, 56), txt('{date}', 300, 1650, 32, { bold: false, color: '#666666' })] }) },
-  double: { label: 'Two strips on 4×6 (cut in half)', make: () => {
+  double: { label: 'Two strips on 4\u00d76 (cut in half)', make: () => {
     const L = [];
     [0, 600].forEach((ox) => {
       [40, 400, 760, 1120].forEach((y, i) => L.push(slot(ox + 40, y, 520, 330, i + 1)));
@@ -30,54 +30,69 @@ const PRESETS = {
     });
     return { name: 'Double strip', w: 1200, h: 1800, bg: '#ffffff', layers: L };
   } },
-  grid: { label: '2×2 grid (4×6, 4 photos)', make: () => ({ name: '2×2 grid', w: 1200, h: 1800, bg: '#ffffff',
+  grid: { label: '2\u00d72 grid (4\u00d76, 4 photos)', make: () => ({ name: '2\u00d72 grid', w: 1200, h: 1800, bg: '#ffffff',
     layers: [slot(50, 50, 535, 690, 1), slot(615, 50, 535, 690, 2), slot(50, 770, 535, 690, 3), slot(615, 770, 535, 690, 4),
       txt('{event}', 600, 1610, 84), txt('{date}', 600, 1715, 44, { bold: false, color: '#666666' })] }) },
-  single: { label: 'Single photo (6×4)', make: () => ({ name: 'Single photo', w: 1800, h: 1200, bg: '#ffffff',
+  single: { label: 'Single photo (6\u00d74)', make: () => ({ name: 'Single photo', w: 1800, h: 1200, bg: '#ffffff',
     layers: [slot(50, 50, 1700, 960, 1), txt('{event}', 900, 1110, 72), txt('{date}', 1720, 1110, 40, { align: 'right', bold: false, color: '#666666' })] }) },
-  trio: { label: 'One big + two small (6×4, 3 photos)', make: () => ({ name: 'Big + two', w: 1800, h: 1200, bg: '#111111',
+  trio: { label: 'One big + two small (6\u00d74, 3 photos)', make: () => ({ name: 'Big + two', w: 1800, h: 1200, bg: '#111111',
     layers: [slot(50, 50, 1100, 1100, 1, 20), slot(1190, 50, 560, 400, 2, 20), slot(1190, 480, 560, 400, 3, 20),
       txt('{event}', 1470, 1010, 64, { color: '#ffffff' }), txt('{date}', 1470, 1100, 38, { color: '#bbbbbb', bold: false })] }) },
-  polaroid: { label: 'Polaroid (4×4, 1 photo)', make: () => ({ name: 'Polaroid', w: 1200, h: 1200, bg: '#fbfaf7',
+  polaroid: { label: 'Polaroid (4\u00d74, 1 photo)', make: () => ({ name: 'Polaroid', w: 1200, h: 1200, bg: '#fbfaf7',
     layers: [slot(80, 80, 1040, 860, 1), txt('{event}', 600, 1070, 72, { font: 'Marker Felt', bold: false })] }) },
-  xmasStrip: { label: 'Christmas strip (2×6, 4 photos)', make: () => ({ name: 'Christmas strip', w: 600, h: 1800, bg: '#0f3b2c',
+  xmasStrip: { label: 'Christmas strip (2\u00d76, 4 photos)', make: () => ({ name: 'Christmas strip', w: 600, h: 1800, bg: '#0f3b2c',
     bgImage: 'art:xmasStrip',
     layers: [slot(55, 60, 490, 310, 1), slot(55, 390, 490, 310, 2), slot(55, 720, 490, 310, 3), slot(55, 1050, 490, 310, 4),
       txt('Merry Christmas', 300, 1470, 62, XMAS_TXT), txt('{event}', 300, 1560, 38, { color: '#f3d27a', font: 'Georgia' }),
       txt('{date}', 300, 1720, 28, { color: '#e8dcc6', bold: false, font: 'Georgia' })] }) },
-  xmasCard: { label: 'Christmas card (6×4, 1 photo)', make: () => ({ name: 'Christmas card', w: 1800, h: 1200, bg: '#0f3b2c',
+  xmasCard: { label: 'Christmas card (6\u00d74, 1 photo)', make: () => ({ name: 'Christmas card', w: 1800, h: 1200, bg: '#0f3b2c',
     bgImage: 'art:xmasCard',
     layers: [slot(70, 70, 1660, 900, 1, 12),
-      txt('Merry Christmas', 900, 1070, 86, XMAS_TXT), txt('{event}  ·  {date}', 900, 1148, 38, { color: '#f3d27a', bold: false, font: 'Georgia' })] }) },
-  film: { label: 'Film strip (2×6, 4 photos)', make: () => ({ name: 'Film strip', w: 600, h: 1800, bg: '#151515', bgImage: 'art:film',
-    layers: artSlots('film').concat([txt('{event}', 300, 1515, 50, { color: '#ffffff', font: 'PB Grotesk' }), txt('{date}', 300, 1590, 28, { color: '#9a9a9a', font: 'PB Grotesk', bold: false }),
-      txt('\u25c2  SAFETY FILM 400  \u25b8', 300, 1700, 22, { color: '#e89a3c', font: 'Courier New' })]) }) },
-  confetti: { label: 'Confetti party (4×6, 4 photos)', make: () => ({ name: 'Confetti party', w: 1200, h: 1800, bg: '#ffffff', bgImage: 'art:confetti', overlay: 'art:confetti-ov',
-    layers: artSlots('confetti').concat([txt('{event}', 600, 1600, 88, { color: '#1a1a1a', font: 'PB Grotesk' }), txt('{date}', 600, 1700, 40, { color: '#777777', font: 'PB Grotesk', bold: false })]) }) },
-  polaroidStack: { label: 'Polaroid stack (6×4, 3 photos)', make: () => ({ name: 'Polaroid stack', w: 1800, h: 1200, bg: '#c9a57b', bgImage: 'art:polaroid', overlay: 'art:polaroid-ov',
-    layers: artSlots('polaroid').concat([txt('{event}', 900, 1030, 84, { color: '#3b2a1a', font: 'PB Marker', bold: false }), txt('{date}', 900, 1120, 44, { color: '#5c4530', font: 'PB Marker', bold: false })]) }) },
-  gala: { label: 'Art deco gala (2×6, 4 photos)', make: () => ({ name: 'Art deco gala', w: 600, h: 1800, bg: '#0d0d0d', bgImage: 'art:gala',
-    layers: artSlots('gala').concat([txt('{event}', 300, 1445, 50, { color: '#c9a24a', font: 'PB Serif' }), txt('A NIGHT TO REMEMBER', 300, 1508, 20, { color: '#c9a24a', font: 'PB DM' }),
-      txt('{date}', 300, 1560, 26, { color: '#e8dcc6', font: 'PB DM', bold: false })]) }) },
-  neon: { label: 'Neon night (2×6, 4 photos)', make: () => ({ name: 'Neon night', w: 600, h: 1800, bg: '#120f26', bgImage: 'art:neon',
-    layers: artSlots('neon').concat([txt('{event}', 300, 1480, 50, { color: '#ff3df2', font: 'PB Neon', bold: false, glow: true }), txt('{date}', 300, 1630, 30, { color: '#22e8ff', font: 'PB Grotesk', glow: true })]) }) },
-  retro: { label: 'Retro sunburst (4×6, 1 photo)', make: () => ({ name: 'Retro sunburst', w: 1200, h: 1800, bg: '#f4e3c1', bgImage: 'art:retro', overlay: 'art:retro-ov',
-    layers: artSlots('retro').concat([txt('{event}', 600, 1420, 74, { color: '#fdf1dc', font: 'PB Groovy', bold: false }), txt('{date}', 600, 1570, 40, { color: '#5a2e1a', font: 'PB Grotesk' }),
+      txt('Merry Christmas', 900, 1070, 86, XMAS_TXT), txt('{event}  \u00b7  {date}', 900, 1148, 38, { color: '#f3d27a', bold: false, font: 'Georgia' })] }) },
+  film: { label: 'Film strip (2\u00d76, 4 photos)', make: () => ({ name: 'Film strip', w: 600, h: 1800, bg: '#151515', bgImage: 'art:film', overlay: 'art:film-ov',
+    layers: artSlots('film').concat([txt('{event}', 300, 1520, 46, { color: '#ffffff', font: 'PB Grotesk', spacing: 0.06 }), txt('{date}', 300, 1585, 26, { color: '#a8a29a', font: 'PB Grotesk', bold: false, spacing: 0.12 }),
+      txt('\u25c2  SAFETY FILM 400  \u25b8', 300, 1700, 22, { color: '#e8923a', font: 'Courier New' })]) }) },
+  confetti: { label: 'Confetti party (4\u00d76, 4 photos)', make: () => ({ name: 'Confetti party', w: 1200, h: 1800, bg: '#fffaf3', bgImage: 'art:confetti', overlay: 'art:confetti-ov',
+    layers: artSlots('confetti').concat([txt('LET\u2019S CELEBRATE', 600, 1560, 26, { color: '#ff6b6b', font: 'PB Grotesk', spacing: 0.3 }),
+      txt('{event}', 600, 1645, 92, { color: '#2b2620', font: 'PB Groovy', bold: false }), txt('{date}', 600, 1735, 34, { color: '#8a8178', font: 'PB Grotesk', bold: false, spacing: 0.15 })]) }) },
+  polaroidStack: { label: 'Polaroid stack (6\u00d74, 3 photos)', make: () => ({ name: 'Polaroid stack', w: 1800, h: 1200, bg: '#c39a6b', bgImage: 'art:polaroid', overlay: 'art:polaroid-ov',
+    layers: artSlots('polaroid').concat([txt('{event}', 900, 1030, 84, { color: '#3b2a1a', font: 'PB Marker', bold: false }), txt('{date}', 900, 1140, 40, { color: '#4a3524', font: 'PB Marker', bold: false })]) }) },
+  gala: { label: 'Art deco gala (2\u00d76, 4 photos)', make: () => ({ name: 'Art deco gala', w: 600, h: 1800, bg: '#0d0d0d', bgImage: 'art:gala',
+    layers: artSlots('gala').concat([txt('{event}', 300, 1450, 52, { color: '#e2c27a', font: 'PB Serif' }), txt('A NIGHT TO REMEMBER', 300, 1510, 17, { color: '#c9a24a', font: 'PB DM', spacing: 0.35 }),
+      txt('{date}', 300, 1553, 24, { color: '#e8dcc6', font: 'PB DM', bold: false, spacing: 0.1 })]) }) },
+  neon: { label: 'Neon night (2\u00d76, 4 photos)', make: () => ({ name: 'Neon night', w: 600, h: 1800, bg: '#0b0820', bgImage: 'art:neon',
+    layers: artSlots('neon').concat([txt('{event}', 300, 1455, 50, { color: '#ff3df2', font: 'PB Neon', bold: false, glow: true }), txt('{date}', 300, 1525, 28, { color: '#22e8ff', font: 'PB Grotesk', glow: true, spacing: 0.15 })]) }) },
+  retro: { label: 'Retro sunburst (4\u00d76, 1 photo)', make: () => ({ name: 'Retro sunburst', w: 1200, h: 1800, bg: '#f6e6c6', bgImage: 'art:retro', overlay: 'art:retro-ov',
+    layers: artSlots('retro').concat([txt('{event}', 600, 1422, 74, { color: '#fdf1dc', font: 'PB Groovy', bold: false }), txt('{date}', 600, 1575, 38, { color: '#5a2e1a', font: 'PB Grotesk', spacing: 0.12 }),
       txt('good times', 600, 1690, 70, { color: '#c8553d', font: 'PB Groovy', bold: false })]) }) },
-  magazine: { label: 'Magazine cover (4×6, 1 photo)', make: () => ({ name: 'Magazine cover', w: 1200, h: 1800, bg: '#222222', overlay: 'art:magazine-ov',
+  magazine: { label: 'Magazine cover (4\u00d76, 1 photo)', make: () => ({ name: 'Magazine cover', w: 1200, h: 1800, bg: '#222222', overlay: 'art:magazine-ov',
     layers: artSlots('magazine').concat([txt('SNAPSHOT', 600, 192, 200, { color: '#ffffff', font: 'PB Serif' }),
-      txt('The faces of the night', 70, 1450, 44, { color: '#f7c531', font: 'PB Grotesk', align: 'left' }),
-      txt('{event}', 70, 1560, 100, { color: '#ffffff', font: 'PB Serif', italic: true, bold: false, align: 'left' }),
-      txt('{date}', 70, 1680, 34, { color: '#ffffff', font: 'PB Grotesk', bold: false, align: 'left' })]) }) },
-  comic: { label: 'Comic pop (4×6, 3 photos)', make: () => ({ name: 'Comic pop', w: 1200, h: 1800, bg: '#ffd34d', bgImage: 'art:comic', overlay: 'art:comic-ov',
-    layers: artSlots('comic').concat([txt('{event}', 600, 1675, 70, { color: '#ffffff', font: 'PB Grotesk' }), txt('{date}', 600, 1772, 30, { color: '#141414', font: 'PB Grotesk' })]) }) },
-  gallery: { label: 'Clean gallery (6×4, 1 photo)', make: () => ({ name: 'Clean gallery', w: 1800, h: 1200, bg: '#ffffff', bgImage: 'art:gallery',
-    layers: artSlots('gallery').concat([txt('{event}', 90, 1085, 54, { color: '#151515', font: 'PB DM', align: 'left' }), txt('{date}', 1710, 1085, 36, { color: '#777777', font: 'PB DM', bold: false, align: 'right' })]) }) },
-  brand: { label: 'Brand bar (2×6, 4 photos, booth colour)', make: (accent) => ({ name: 'Brand bar', w: 600, h: 1800, bg: '#ffffff', bgImage: 'art:brand:' + (/^#[\da-f]{6}$/i.test(accent || '') ? accent : '#e4572e'),
-    layers: artSlots('brand').concat([txt('{event}', 300, 1590, 48, { color: '#ffffff', font: 'PB Grotesk' }), txt('{date}', 300, 1660, 28, { color: '#ffffff', font: 'PB DM', bold: false })]) }) },
+      txt('The faces of the night', 70, 1450, 40, { color: '#f7c531', font: 'PB Grotesk', align: 'left' }),
+      txt('{event}', 70, 1560, 100, { color: '#ffffff', font: 'PB Serif', italic: true, bold: false, align: 'left', maxW: 880 }),
+      txt('{date}', 70, 1680, 32, { color: '#ffffff', font: 'PB Grotesk', bold: false, align: 'left', spacing: 0.15 })]) }) },
+  comic: { label: 'Comic pop (4\u00d76, 3 photos)', make: () => ({ name: 'Comic pop', w: 1200, h: 1800, bg: '#ffd84d', bgImage: 'art:comic', overlay: 'art:comic-ov',
+    layers: artSlots('comic').concat([txt('{event}', 600, 1668, 66, { color: '#ffffff', font: 'PB Grotesk', maxW: 900 }), txt('{date}', 600, 1775, 28, { color: '#141414', font: 'PB Grotesk', spacing: 0.15 })]) }) },
+  gallery: { label: 'Clean gallery (6\u00d74, 1 photo)', make: () => ({ name: 'Clean gallery', w: 1800, h: 1200, bg: '#fbfaf7', bgImage: 'art:gallery',
+    layers: artSlots('gallery').concat([txt('{event}', 90, 1090, 52, { color: '#151515', font: 'PB DM', align: 'left', maxW: 1150 }),
+      txt('Photograph \u00b7 booth series', 90, 1142, 26, { color: '#8b877f', font: 'PB DM', bold: false, align: 'left' }),
+      txt('{date}', 1710, 1090, 30, { color: '#8b877f', font: 'PB DM', bold: false, align: 'right', spacing: 0.12 })]) }) },
+  brand: { label: 'Brand bar (2\u00d76, 4 photos, booth colour)', make: (accent) => ({ name: 'Brand bar', w: 600, h: 1800, bg: '#ffffff', bgImage: 'art:brand:' + (/^#[\da-f]{6}$/i.test(accent || '') ? accent : '#e4572e'),
+    layers: artSlots('brand').concat([txt('{event}', 300, 1600, 46, { color: '#ffffff', font: 'PB Grotesk', spacing: 0.02 }), txt('{date}', 300, 1655, 26, { color: '#ffffff', font: 'PB DM', bold: false, spacing: 0.15 })]) }) },
   blank: { label: 'Blank canvas', make: () => ({ name: 'New frame', w: 1200, h: 1800, bg: '#ffffff', layers: [slot(100, 100, 1000, 1000, 1)] }) },
 };
 
+// Built-in designs carry a version; frames saved from an older version are rebuilt (keeping id, name, on/off and filter).
+const DESIGN_V = 2, ART_KEY = { film: 'film', confetti: 'confetti', polaroid: 'polaroidStack', gala: 'gala', neon: 'neon', retro: 'retro', magazine: 'magazine', comic: 'comic', gallery: 'gallery', brand: 'brand' };
+Object.keys(ART_KEY).forEach((n) => { const p = PRESETS[ART_KEY[n]], mk = p.make; p.make = (a) => Object.assign(mk(a), { v: DESIGN_V }); });
+function upgradeFrames(list, accent) {
+  let changed = false;
+  const out = list.map((f) => {
+    const src = [f.bgImage, f.overlay].find((s) => typeof s === 'string' && s.indexOf('art:') === 0); if (!src || (f.v || 0) >= DESIGN_V) return f;
+    const [, name, arg] = src.split(':'), k = ART_KEY[name.replace(/-ov$/, '')]; if (!k) return f;
+    changed = true; return Object.assign(PRESETS[k].make(arg || accent), { id: f.id, name: f.name, enabled: f.enabled, filter: f.filter });
+  });
+  return changed ? out : null;
+}
 const shotsNeeded = (f) => Math.max(1, ...f.layers.filter((l) => l.type === 'slot').map((l) => l.shot | 0));
 const fontOf = (t) => `${t.italic ? 'italic ' : ''}${t.bold ? '700 ' : '400 '}${t.size}px "${t.font}", Helvetica, Arial, sans-serif`;
 function roundRect(ctx, x, y, w, h, r) {
@@ -121,12 +136,15 @@ function compose(f, shots, scale, opts) {
   for (const T of textLayers) {
     const str = hooks.fillTokens(T.text), pad = Math.min(f.w, f.h) * 0.04;
     const room = T.align === 'left' ? f.w - T.x - pad : T.align === 'right' ? T.x - pad : 2 * Math.min(T.x, f.w - T.x) - 2 * pad;
+    const fit = Math.min(room, T.maxW || Infinity), ls = 'letterSpacing' in ctx;
+    if (ls) ctx.letterSpacing = T.spacing ? `${T.spacing * T.size}px` : '0px';
     ctx.font = fontOf(T); const tw = ctx.measureText(str).width;
-    if (room > 0 && tw > room) ctx.font = fontOf(Object.assign({}, T, { size: T.size * room / tw })); // long event names shrink to fit
+    if (fit > 0 && tw > fit) { const k = fit / tw; ctx.font = fontOf(Object.assign({}, T, { size: T.size * k })); if (ls && T.spacing) ctx.letterSpacing = `${T.spacing * T.size * k}px`; } // long event names shrink to fit
     ctx.fillStyle = T.color; ctx.textAlign = T.align; ctx.textBaseline = 'middle';
     if (T.glow) { ctx.save(); ctx.shadowColor = T.color; ctx.shadowBlur = T.size * 0.5; ctx.fillText(str, T.x, T.y); ctx.shadowBlur = T.size * 0.2; ctx.fillText(str, T.x, T.y); ctx.restore(); }
     ctx.fillText(str, T.x, T.y);
   }
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   return c;
 }
@@ -163,7 +181,7 @@ function softSkin(src, amount, radius) {
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], bl = d[i + 2];
     const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * bl, cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * bl;
-    // smooth skin score from the Cb/Cr box (77–127, 133–173), softened at the edges
+    // smooth skin score from the Cb/Cr box (77\u2013127, 133\u2013173), softened at the edges
     const sCb = Math.min(1, Math.max(0, Math.min(cb - 72, 132 - cb) / 10)), sCr = Math.min(1, Math.max(0, Math.min(cr - 128, 178 - cr) / 10));
     const a = amount * sCb * sCr;
     if (a <= 0) continue;
@@ -237,5 +255,5 @@ async function replaceBg(src, mask, S) {
   return c;
 }
 PBArt.fontsReady.then(() => hooks.onFonts && hooks.onFonts());
-window.PBCore = { hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segLoaded: () => !!segmenter };
+window.PBCore = { upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segLoaded: () => !!segmenter };
 })();
