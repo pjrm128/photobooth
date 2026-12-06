@@ -17,7 +17,7 @@ let photo = null, spec = null, editor = null, out = null;
 function show(id) { ['pick', 'loading', 'editor', 'done'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 function base(filter) {
   const c = PBWeb.toCanvas(photo, 1400);
-  if (filter && filter !== 'frame' && filter !== 'none') { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const x = d.getContext('2d'); x.filter = PBWeb.FILTER_CSS[filter]; x.drawImage(c, 0, 0); return d.toDataURL('image/jpeg', 0.88); }
+  if (filter && filter !== 'frame' && filter !== 'none') { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const x = d.getContext('2d'); x.drawImage(PBFilter.apply(c, PBWeb.FILTER_CSS[filter]), 0, 0); return d.toDataURL('image/jpeg', 0.88); }
   return c.toDataURL('image/jpeg', 0.88);
 }
 function thumb() {
@@ -36,7 +36,7 @@ function openEditor() {
 async function finish() {
   show('loading'); $('loadMsg').textContent = 'Putting it together';
   const c = PBWeb.toCanvas(photo, 3000);
-  if (spec.filter && PBWeb.FILTER_CSS[spec.filter]) { const x = c.getContext('2d'); const copy = PBWeb.toCanvas(c); x.filter = PBWeb.FILTER_CSS[spec.filter]; x.drawImage(copy, 0, 0); x.filter = 'none'; }
+  if (spec.filter && PBWeb.FILTER_CSS[spec.filter]) { const x = c.getContext('2d'); x.drawImage(PBFilter.apply(c, PBWeb.FILTER_CSS[spec.filter]), 0, 0); }
   await PBWeb.drawSpec(c, spec, stickers, theme, accent);
   out = c; $('outImg').src = c.toDataURL('image/jpeg', 0.9);
   $('doneMsg').textContent = 'Tap Save to keep it on your phone.';

@@ -19,7 +19,8 @@ const DEFAULTS = {
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
 let S = Object.assign({}, DEFAULTS, load('pbweb', {}));
 const newFrame = (k) => Object.assign({ id: uid(), enabled: true, filter: 'none', bgImage: null, overlay: null }, PRESETS[k].make());
-let frames = load('pbweb-frames', null) || ['strip', 'grid', 'single', 'polaroid'].map(newFrame);
+let frames = load('pbweb-frames', null) || ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(['xmasStrip', 'xmasCard'].map((k) => Object.assign(newFrame(k), { enabled: false })));
+if (!frames.some((f) => /^Christmas/.test(f.name)) && !localStorage.getItem('pbweb-xmas')) { frames = frames.concat(['xmasStrip', 'xmasCard'].map((k) => Object.assign(newFrame(k), { enabled: false }))); localStorage.setItem('pbweb-xmas', '1'); setTimeout(persist, 0); }
 let currentFrameId = null;
 function persist() {
   try { localStorage.setItem('pbweb', JSON.stringify(S)); localStorage.setItem('pbweb-frames', JSON.stringify(frames)); }
@@ -321,7 +322,7 @@ $('framesFile').onchange = async (e) => {
     persist(); renderFrameList(); PBWeb.toast(`${frames.length} frames imported ✓`);
   } catch (_) { PBWeb.toast('That isn’t a frames file from the Photobooth app.'); }
 };
-$('resetFrames').onclick = () => { frames = ['strip', 'grid', 'single', 'polaroid'].map(newFrame); persist(); renderFrameList(); };
+$('resetFrames').onclick = () => { frames = ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(['xmasStrip', 'xmasCard'].map((k) => Object.assign(newFrame(k), { enabled: false }))); persist(); renderFrameList(); };
 $('camRefresh').onclick = async () => { if (!camReady) await startCamera(); fillCameraList(); };
 function renderMyStickers() {
   const box = $('myStickers'); box.innerHTML = '';

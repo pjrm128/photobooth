@@ -58,14 +58,17 @@
     const stage = el('div', 'ed-stage'), wrap = el('div', 'ed-wrap');
     this.base = el('img', 'ed-base'); this.base.alt = 'Your photo'; this.base.draggable = false;
     this.draw = el('canvas', 'ed-draw'); this.layer = el('div', 'ed-items');
-    wrap.append(this.base, this.draw, this.layer); stage.appendChild(wrap);
+    const clip = el('div', 'ed-clip'); clip.append(this.base, this.draw, this.layer);
+    this.ctrl = el('div', 'ed-ctrl'); // selection box + buttons, outside the clipped photo so they never get cut off
+    wrap.append(clip, this.ctrl); stage.appendChild(wrap);
     const side = el('div', 'ed-side');
     this.title = el('h2', 'marker ed-title', 'Make it yours!');
     this.tabs = el('div', 'ed-tabs'); this.panel = el('div', 'ed-panel');
     this.lockMsg = el('p', 'ed-lock hidden');
     const actions = el('div', 'ed-actions');
-    this.doneBtn = el('button', 'pill accent', 'Done'); this.resetBtn = el('button', 'pill cream', 'Start over');
-    actions.append(this.doneBtn, this.resetBtn);
+    this.doneBtn = el('button', 'pill accent ed-done', 'Done'); this.resetBtn = el('button', 'pill cream ed-reset', 'Start over');
+    this.undoBtn = el('button', 'pill cream ed-undo', '<span aria-hidden="true">↶</span> Undo'); this.undoBtn.disabled = true;
+    actions.append(this.undoBtn, this.resetBtn, this.doneBtn);
     this.timer = el('div', 'ed-timer hidden', '<div></div>');
     side.append(this.title, this.tabs, this.panel, this.lockMsg, actions, this.timer);
     root.append(stage, side);
@@ -74,13 +77,24 @@
     this.locked = false; this.opts = {};
     new ResizeObserver(() => this.layout()).observe(stage);
     this.doneBtn.onclick = () => { this.act(); if (this.opts.onDone) this.opts.onDone(clone(this.spec)); };
-    this.resetBtn.onclick = () => { this.act(); const f = this.spec.filter; this.spec = emptySpec(); this.sel = null; if (f !== 'frame' && this.opts.onFilter) this.opts.onFilter('frame'); this.renderAll(); this.changed(); };
+    this.resetBtn.onclick = () => { this.act(); const f = this.spec.filter; if (f === 'frame' && !this.spec.items.length && !this.spec.strokes.length) return; this.snap(); this.spec = emptySpec(); this.sel = null; if (f !== 'frame' && this.opts.onFilter) this.opts.onFilter('frame'); this.renderAll(); this.markFilter(); this.changed(); };
+    this.undoBtn.onclick = () => { this.act(); this.undo(); };
+    this.hist = [];
     this.bindStage();
   }
   Editor.prototype.act = function () { if (this.opts.onActivity) this.opts.onActivity(); };
   Editor.prototype.changed = function () { if (this.opts.onChange) this.opts.onChange(clone(this.spec)); };
+  // Undo: a snapshot of the edits is kept before every change.
+  Editor.prototype.snap = function () { this.hist.push(clone(this.spec)); if (this.hist.length > 60) this.hist.shift(); this.undoBtn.disabled = false; };
+  Editor.prototype.unsnap = function () { this.hist.pop(); this.undoBtn.disabled = !this.hist.length; };
+  Editor.prototype.undo = function () {
+    const prev = this.hist.pop(); this.undoBtn.disabled = !this.hist.length; if (!prev) return;
+    const f = this.spec.filter; this.spec = prev; this.sel = null;
+    if (prev.filter !== f && this.opts.onFilter) this.opts.onFilter(prev.filter);
+    this.renderAll(); this.markFilter(); this.changed();
+  };
   Editor.prototype.open = function (opts) {
-    this.opts = opts; this.spec = opts.spec ? clone(opts.spec) : emptySpec(); this.sel = null;
+    this.opts = opts; this.spec = opts.spec ? clone(opts.spec) : emptySpec(); this.sel = null; this.hist = []; this.undoBtn.disabled = true;
     this.stickerMap = {}; (opts.stickers || []).forEach((s) => { this.stickerMap[s.id] = s; });
     this.wrap.style.aspectRatio = `${opts.w} / ${opts.h}`;
     this.base.src = opts.base;
@@ -119,7 +133,7 @@
         const b = el('button', 'ed-filter'); b.dataset.f = f.id;
         const im = el('img'); im.src = o.thumb || o.base; im.style.filter = f.id === 'frame' ? (o.frameFilterCss || 'none') : FILTER_CSS[f.id]; im.alt = '';
         b.append(im, el('span', '', esc(f.label)));
-        b.onclick = () => { this.act(); this.spec.filter = f.id; this.markFilter(); if (o.onFilter) o.onFilter(f.id); this.changed(); };
+        b.onclick = () => { this.act(); if (this.spec.filter === f.id) return; this.snap(); this.spec.filter = f.id; this.markFilter(); if (o.onFilter) o.onFilter(f.id); this.changed(); };
         g.appendChild(b);
       });
       p.appendChild(g); this.markFilter();
@@ -127,7 +141,7 @@
       const g = el('div', 'ed-grid ed-stickers');
       (o.stickers || []).forEach((s) => {
         const b = el('button', 'ed-sticker'); const im = el('img'); im.src = s.src; im.alt = s.label || ''; b.appendChild(im);
-        b.onclick = () => { this.act(); this.addItem({ kind: 'sticker', id: s.id, s: 0.2 }); };
+        b.onclick = () => { this.act(); this.addItem({ kind: 'sticker', id: s.id, s: o.w < o.h * 0.6 ? 0.3 : 0.2 }); };
         g.appendChild(b);
       });
       p.append(el('p', 'ed-hint', 'Tap a sticker, then drag it. Pinch or use the corner handle to resize and turn it.'), g);
@@ -141,7 +155,7 @@
       row.append(inp, add);
       const chips = el('div', 'ed-chips');
       (o.captions || []).forEach((c) => { const b = el('button', 'ed-chip', esc(c)); b.onclick = () => addText(c); chips.appendChild(b); });
-      p.append(row, chips, this.colorRow((c) => { this.textColor = c; const it = this.spec.items[this.sel]; if (it && it.kind === 'text') { it.color = c; this.renderItems(); this.changed(); } }, () => this.textColor));
+      p.append(row, chips, this.colorRow((c) => { this.textColor = c; const it = this.spec.items[this.sel]; if (it && it.kind === 'text' && it.color !== c) { this.snap(); it.color = c; this.renderItems(); this.changed(); } }, () => this.textColor));
     } else if (k === 'draw') {
       const sizes = el('div', 'ed-row');
       [['Thin', 0.007], ['Medium', 0.012], ['Thick', 0.022]].forEach(([lab, v]) => {
@@ -150,10 +164,9 @@
         sizes.appendChild(b);
       });
       const tools = el('div', 'ed-row');
-      const undo = el('button', 'ed-chip', 'Undo'), clear = el('button', 'ed-chip', 'Clear drawing');
-      undo.onclick = () => { this.act(); this.spec.strokes.pop(); this.renderStrokes(); this.changed(); };
-      clear.onclick = () => { this.act(); this.spec.strokes = []; this.renderStrokes(); this.changed(); };
-      tools.append(undo, clear);
+      const clear = el('button', 'ed-chip', 'Clear drawing');
+      clear.onclick = () => { this.act(); if (!this.spec.strokes.length) return; this.snap(); this.spec.strokes = []; this.renderStrokes(); this.changed(); };
+      tools.append(clear);
       p.append(el('p', 'ed-hint', 'Draw on your photo with your finger.'), this.colorRow((c) => { this.drawColor = c; }, () => this.drawColor), sizes, tools);
     }
     this.renderItems();
@@ -181,14 +194,15 @@
   Editor.prototype.addItem = function (it) {
     const n = this.spec.items.length;
     Object.assign(it, { x: 0.5 + [0, 1, -1, 2, -2][n % 5] * (it.kind === 'text' ? 0.02 : 0.06), y: 0.45 + [0, 1, -1][n % 3] * 0.07, r: 0 }); // first one centred, later ones fanned out
-    this.spec.items.push(it); this.sel = this.spec.items.length - 1;
+    this.snap(); this.spec.items.push(it); this.sel = this.spec.items.length - 1;
     this.renderItems(); this.changed();
   };
 
   // ---------------------------------------------------------------- rendering
   Editor.prototype.layout = function () {
     const r = this.stage.getBoundingClientRect(); if (!r.width || !this.opts.w) return;
-    const k = Math.min(r.width / this.opts.w, r.height / this.opts.h);
+    const pad = 2 * (parseFloat(getComputedStyle(this.stage).getPropertyValue('--ed-pad')) || 0);
+    const k = Math.min((r.width - pad) / this.opts.w, (r.height - pad) / this.opts.h);
     this.wrap.style.width = this.opts.w * k + 'px'; this.wrap.style.height = this.opts.h * k + 'px';
     this.renderAll();
   };
@@ -215,15 +229,29 @@
         t.style.setProperty('--outline', isLight(c) ? 'rgba(20,16,12,.85)' : 'rgba(255,255,255,.95)');
         d.appendChild(t);
       }
-      if (i === this.sel && !this.locked) {
-        const x = el('button', 'ed-x', '×'); x.setAttribute('aria-label', 'Remove');
-        x.onpointerdown = (e) => { e.stopPropagation(); this.act(); this.spec.items.splice(i, 1); this.sel = null; this.renderItems(); this.changed(); };
-        const h = el('span', 'ed-h'); h.dataset.handle = '1';
-        d.append(x, h);
-      }
       d.dataset.i = i;
       this.layer.appendChild(d);
     });
+    this.renderCtrl();
+  };
+  // The dashed box with the remove (×) and resize/turn handles for the selected sticker or caption.
+  Editor.prototype.renderCtrl = function () {
+    this.ctrl.innerHTML = '';
+    const it = this.spec.items[this.sel], d = this.layer.children[this.sel];
+    if (!it || !d || this.locked) return;
+    const box = el('div', 'ed-box');
+    const x = el('button', 'ed-x', '×'); x.setAttribute('aria-label', 'Remove');
+    x.onpointerdown = (e) => { e.stopPropagation(); this.act(); this.snap(); this.spec.items.splice(this.sel, 1); this.sel = null; this.renderItems(); this.changed(); };
+    const h = el('span', 'ed-h'); h.dataset.handle = '1'; h.setAttribute('aria-label', 'Resize or turn');
+    box.append(x, h); this.ctrl.appendChild(box); this.box = box;
+    this.placeBox();
+  };
+  Editor.prototype.placeBox = function () {
+    const it = this.spec.items[this.sel], d = this.layer.children[this.sel], b = this.box;
+    if (!it || !d || !b || !b.isConnected) return;
+    b.style.left = it.x * 100 + '%'; b.style.top = it.y * 100 + '%';
+    b.style.width = d.offsetWidth + 'px'; b.style.height = d.offsetHeight + 'px';
+    b.style.transform = `translate(-50%, -50%) rotate(${it.r || 0}rad)`;
   };
 
   // ---------------------------------------------------------------- touch / mouse
@@ -243,14 +271,16 @@
       if (this.tool === 'draw') {
         this.wrap.setPointerCapture(e.pointerId);
         stroke = { color: this.drawColor, w: this.drawSize, pts: [p.map((v) => +v.toFixed(4))] };
-        this.spec.strokes.push(stroke); this.renderStrokes(); return;
+        this.snap(); this.spec.strokes.push(stroke); this.renderStrokes(); return;
       }
       const itemEl = e.target.closest('.ed-item');
       const handle = e.target.dataset && e.target.dataset.handle;
-      if (itemEl) {
+      const onBox = !!e.target.closest('.ed-box');
+      if (itemEl && !onBox) {
         const i = +itemEl.dataset.i;
         if (i !== this.sel) { this.sel = i; this.renderItems(); }
-      } else if (!pts.size) { if (this.sel != null) { this.sel = null; this.renderItems(); } return; }
+      } else if (!onBox && !pts.size) { if (this.sel != null) { this.sel = null; this.renderItems(); } return; }
+      if (!pts.size) { this.snap(); this.gestureFrom = JSON.stringify(this.spec); }
       e.preventDefault();
       this.wrap.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, p);
@@ -277,12 +307,14 @@
       const d = this.layer.children[this.sel];
       if (d) { d.style.left = it.x * 100 + '%'; d.style.top = it.y * 100 + '%'; d.style.transform = `translate(-50%, -50%) rotate(${it.r}rad)`;
         const W = this.wrap.clientWidth, im = d.querySelector('img'), t = d.querySelector('.ed-text'); if (im) im.style.width = it.s * W + 'px'; if (t) t.style.fontSize = it.s * W + 'px'; }
+      this.placeBox();
     });
     const end = (e) => {
       if (stroke) { stroke = null; this.changed(); return; }
       if (!pts.has(e.pointerId)) return;
       pts.delete(e.pointerId);
-      if (pts.size) { g = { handle: false }; start(); } else { g = null; this.changed(); }
+      if (pts.size) { g = { handle: false }; start(); }
+      else { g = null; if (this.gestureFrom === JSON.stringify(this.spec)) this.unsnap(); this.gestureFrom = null; this.changed(); }
     };
     this.wrap.addEventListener('pointerup', end); this.wrap.addEventListener('pointercancel', end);
   };

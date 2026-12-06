@@ -1,20 +1,23 @@
 /* Guest photo editor (booth screen + phone/tablet controller). Theme colours come from the page's variables. */
-.ed { position: absolute; inset: 0; display: flex; gap: 22px; padding: 22px; box-sizing: border-box; color: var(--ink); }
-.ed-stage { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.ed-wrap { position: relative; background: #fff; box-shadow: 0 8px 26px rgba(0,0,0,.3); touch-action: none; overflow: hidden; }
+.ed { position: absolute; inset: 0; display: flex; gap: 16px; padding: 16px; box-sizing: border-box; color: var(--ink); }
+.ed-stage { --ed-pad: 24px; flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.ed-wrap { position: relative; touch-action: none; }
+.ed-clip { position: absolute; inset: 0; overflow: hidden; background: #fff; box-shadow: 0 8px 26px rgba(0,0,0,.3); }
+.ed-ctrl { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.ed-box { position: absolute; outline: 2px dashed var(--accent); outline-offset: 6px; pointer-events: none; }
+.ed-box::after { content: ""; position: absolute; inset: -6px; outline: 2px dashed rgba(255,255,255,.7); outline-offset: 2px; }
 .ed-base, .ed-draw { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .ed-items { position: absolute; inset: 0; }
 .ed-drawing .ed-wrap { cursor: crosshair; }
 .ed-drawing .ed-items { pointer-events: none; }
 .ed-item { position: absolute; transform-origin: center; touch-action: none; cursor: grab; line-height: 0; }
 .ed-item img { display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
-.ed-item.sel { outline: 2px dashed var(--accent); outline-offset: 6px; }
 .ed-text { display: block; white-space: nowrap; line-height: 1.15; font-family: var(--ed-font); font-weight: var(--ed-weight, 400); pointer-events: none;
   -webkit-text-stroke: 0; text-shadow: 0 0 .08em var(--outline), 0 0 .08em var(--outline), .04em .04em 0 var(--outline), -.04em -.04em 0 var(--outline), .04em -.04em 0 var(--outline), -.04em .04em 0 var(--outline); }
-.ed-x { position: absolute; top: -22px; left: -22px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; background: #b3361b; color: #fff; font-size: 22px; line-height: 1; padding: 0; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
-.ed-h { position: absolute; right: -20px; bottom: -20px; width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; background: var(--accent); cursor: nwse-resize; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.ed-x { position: absolute; top: -26px; left: -26px; width: 40px; height: 40px; pointer-events: auto; z-index: 1; border-radius: 50%; border: 2px solid #fff; background: #b3361b; color: #fff; font-size: 22px; line-height: 1; padding: 0; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.ed-h { position: absolute; right: -24px; bottom: -24px; width: 36px; height: 36px; pointer-events: auto; touch-action: none; z-index: 1; border-radius: 50%; border: 3px solid #fff; background: var(--accent); cursor: nwse-resize; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 
-.ed-side { width: min(400px, 36vw); flex: none; display: flex; flex-direction: column; gap: 12px; background: var(--paper); border-radius: 14px; padding: 18px; box-shadow: 0 8px 26px rgba(0,0,0,.25); overflow-y: auto; }
+.ed-side { width: min(370px, 34vw); flex: none; display: flex; flex-direction: column; gap: 12px; background: var(--paper); border-radius: 14px; padding: 18px; box-shadow: 0 8px 26px rgba(0,0,0,.25); overflow-y: auto; }
 .ed-title { margin: 0; font-size: clamp(28px, 3vw, 42px); line-height: 1; }
 .ed-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .ed-tab { border: 2px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px; padding: 10px 4px; font-weight: 800; font-size: 15px; cursor: pointer; }
@@ -35,11 +38,13 @@
 .ed-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .ed-chip { border: 2px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 14px; cursor: pointer; }
 .ed-chip.on { background: var(--ink); color: var(--paper); }
-.ed-colors { display: flex; gap: 10px; flex-wrap: wrap; }
-.ed-color { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(0,0,0,.25); cursor: pointer; padding: 0; }
+.ed-colors { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px; }
+.ed-color { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(0,0,0,.25); cursor: pointer; padding: 0; }
 .ed-color.on { outline: 3px solid var(--ink); outline-offset: 2px; }
-.ed-actions { display: flex; gap: 10px; }
-.ed-actions .pill { flex: 1; }
+.ed-actions { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; flex: none; }
+.ed-actions .pill { min-width: 0; padding: 14px 8px; font-size: 17px; white-space: nowrap; }
+.ed-actions .ed-done { font-size: 19px; }
+.ed-undo:disabled { opacity: .4; }
 .ed-lock { margin: 0; font-weight: 800; font-size: 20px; text-align: center; padding: 20px 0; }
 .ed-locked .ed-side { justify-content: center; }
 .ed-timer { height: 6px; background: rgba(0,0,0,.12); border-radius: 3px; overflow: hidden; flex: none; }
@@ -48,10 +53,14 @@
 /* phones and portrait tablets: photo on top, tools below */
 @media (max-aspect-ratio: 1/1) {
   .ed { flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
-  .ed-stage { flex: 1 1 55%; }
-  .ed-side { width: auto; flex: 1 1 45%; padding: 14px; }
+  .ed-stage { --ed-pad: 22px; flex: 1 1 auto; }
+  .ed-side { width: auto; flex: 0 1 auto; max-height: 46%; padding: 12px; gap: 10px; }
+  .ed-panel { gap: 10px; }
+  .ed-hint { display: none; }
+  .ed-actions .pill { padding: 12px 6px; font-size: 16px; }
   .ed-title { display: none; }
-  .ed-stickers { grid-template-columns: repeat(5, 1fr); }
+  .ed-stickers { grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .ed-sticker { padding: 3px; }
   .ed-tab { padding: 9px 2px; font-size: 14px; }
   .ed-colors { flex-wrap: nowrap; gap: 8px; justify-content: space-between; padding: 5px; }
   .ed-color { width: 34px; height: 34px; flex: none; }

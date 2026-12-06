@@ -140,3 +140,55 @@
 :is([data-theme="neon"], [data-theme="gala"]) body { background: #0b0b0b; }
 [data-theme="gala"] .sheet-card { outline: 1px solid var(--gold); outline-offset: -10px; }
 [data-theme="neon"] .sheet-card { border: 2px solid var(--accent); box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* ======================================================= 6 · Christmas */
+[data-theme="christmas"] {
+  --paper: #fbf6ec; --kraft: #0f3b2c; --ink: #22301f; --soft: #6b7765; --white: #fffdf8; --line: #e8dcc6;
+  --xred: #c62f2f; --xgold: #d9a441; --pine: #0f3b2c; --pine2: #0a2a1f;
+  --candy: repeating-linear-gradient(-45deg, #c62f2f 0 12px, #fffdf8 12px 24px);
+  --snow: radial-gradient(circle, rgba(255,255,255,.85) 0 1.6px, transparent 2.2px) 0 0 / 46px 46px,
+          radial-gradient(circle, rgba(255,255,255,.55) 0 1.1px, transparent 1.7px) 23px 17px / 31px 31px,
+          radial-gradient(circle, rgba(255,255,255,.35) 0 2.4px, transparent 3px) 9px 30px / 83px 83px;
+  --marker: "PB Serif", Georgia, serif; --sans: "PB Sans", "Nunito", -apple-system, "Segoe UI", sans-serif;
+}
+[data-theme="christmas"] .torn { clip-path: none; }
+[data-theme="christmas"] :is(.paper, .intro) { background: var(--paper) radial-gradient(circle, rgba(198,47,47,.10) 0 1.5px, transparent 2px) 0 0 / 26px 26px; }
+[data-theme="christmas"] .kraft { background: var(--snow), linear-gradient(180deg, var(--pine) 0%, var(--pine2) 100%); animation: pb-snow 14s linear infinite; }
+@keyframes pb-snow { from { background-position: 0 0, 23px 17px, 9px 30px, 0 0; } to { background-position: 30px 460px, 53px 327px, 49px 860px, 0 0; } }
+@media (prefers-reduced-motion: reduce) { [data-theme="christmas"] .kraft { animation: none; } }
+[data-theme="christmas"] :is(.attract-panel, .panel) { margin-top: 0; border-top: 14px solid transparent; border-image: var(--candy) 14; box-shadow: 0 -6px 18px rgba(0,0,0,.18); }
+[data-theme="christmas"] .marker { font-family: var(--marker); font-weight: 600; color: var(--xred); letter-spacing: -.01em; }
+[data-theme="christmas"] .kraft .marker, [data-theme="christmas"] .review .marker { color: #fffdf8; text-shadow: 0 2px 0 var(--pine2), 0 0 18px rgba(217,164,65,.55); }
+[data-theme="christmas"] .sub { font-family: var(--marker); font-style: italic; font-weight: 500; color: var(--pine); }
+[data-theme="christmas"] .attract-inner h1, [data-theme="christmas"] .panel h1 { text-shadow: 2px 2px 0 color-mix(in srgb, var(--xgold) 60%, transparent); }
+[data-theme="christmas"] .tape { background: var(--candy); opacity: .92; border-radius: 3px; }
+[data-theme="christmas"] .doodle { background: var(--xgold); }
+[data-theme="christmas"] .doodle.acc { background: var(--xred); }
+/* Start = a red bauble with a gold cap */
+[data-theme="christmas"] .sticker { position: relative; border: 0; outline: 0; color: #fff; font-family: var(--marker); font-weight: 600;
+  background: radial-gradient(circle at 34% 28%, #ff8a80 0 6%, #e0453f 22%, #b5201f 62%, #7a1012 100%);
+  box-shadow: 0 0 0 5px var(--xgold), 0 10px 26px rgba(122,16,18,.45), inset 0 -8px 18px rgba(0,0,0,.25); text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+[data-theme="christmas"] .sticker::before { content: ""; position: absolute; left: 50%; top: -20px; width: 34px; height: 20px; margin-left: -17px; border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(90deg, #a8771f, #f3d27a 45%, #a8771f); box-shadow: 0 -10px 0 -5px #a8771f; }
+[data-theme="christmas"] :is(.pick, .frame) { border-radius: 10px; border: 2px solid var(--line); box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+[data-theme="christmas"] :is(.pick, .frame).on { outline: 4px solid var(--xred); outline-offset: 3px; border-color: var(--xgold); }
+[data-theme="christmas"] :is(.photo-mount, .mount) { background: #fffdf8; padding: 10px; border-radius: 6px; outline: 3px solid var(--xgold); outline-offset: 5px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+[data-theme="christmas"] :is(.qr-box, .qr-card) { border-top: 0; border-radius: 12px; outline: 3px solid var(--xgold); outline-offset: 4px; }
+[data-theme="christmas"] .clip { background: var(--xred); }
+[data-theme="christmas"] .pill { border-radius: 999px; font-weight: 800; }
+[data-theme="christmas"] .pill.accent { background: var(--xred); color: #fff; box-shadow: 0 4px 0 #8e1b1b; }
+[data-theme="christmas"] .pill.cream { background: #fffdf8; color: var(--pine); box-shadow: 0 4px 0 #cbbfa8; }
+[data-theme="christmas"] .pill.ink { background: var(--pine); color: #fffdf8; box-shadow: 0 4px 0 #061a13; border: 2px solid var(--xgold); }
+[data-theme="christmas"] :is(.shot-label, .label) { background: #fffdf8; color: var(--xred); font-family: var(--marker); border: 3px solid var(--xgold); }
+[data-theme="christmas"] :is(.countdown, .count) { font-family: var(--marker); color: #fffdf8; text-shadow: 0 0 30px rgba(217,164,65,.8), 6px 6px 0 var(--xred); }
+[data-theme="christmas"] .round { background: #fffdf8; color: var(--pine); border: 2px solid var(--xgold); }
+[data-theme="christmas"] #timerBar, [data-theme="christmas"] .timer div, [data-theme="christmas"] .ed-timer div { background: var(--candy); }
+[data-theme="christmas"] .chip { border-color: var(--pine); color: var(--pine); }
+[data-theme="christmas"] .chip.on { background: var(--pine); color: #fffdf8; }
+[data-theme="christmas"] .ed-side { border-top: 10px solid transparent; border-image: var(--candy) 10; border-radius: 0 0 14px 14px; }
+[data-theme="christmas"] :is(.ed-tab, .ed-chip) { border-color: var(--pine); color: var(--pine); }
+[data-theme="christmas"] :is(.ed-tab, .ed-chip).on { background: var(--pine); color: #fffdf8; }
+[data-theme="christmas"] .ed-title { color: var(--xred); }
+[data-theme="christmas"] .marker { font-family: var(--marker); }
+[data-theme="christmas"] body { font-family: var(--sans); color: var(--ink); }
+[data-theme="christmas"] .ed-side .marker, [data-theme="christmas"] .ed-title { color: var(--xred); text-shadow: none; }

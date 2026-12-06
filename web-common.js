@@ -4,8 +4,9 @@
   const CAPTION_FONT = {
     scrapbook: ['"PB Marker", "Marker Felt", cursive', 400], neon: ['"PB Grotesk", "Arial Black", sans-serif', 700],
     gala: ['"PB Serif", Georgia, serif', 600], retro: ['"PB Groovy", "Cooper Black", serif', 400], minimal: ['"PB DM", Helvetica, sans-serif', 700],
+    christmas: ['"PB Serif", Georgia, serif', 600],
   };
-  const THEME_ACCENTS = { scrapbook: '#e4572e', neon: '#ff3df2', gala: '#c9a24a', retro: '#c8553d', minimal: '#2f5bff' };
+  const THEME_ACCENTS = { scrapbook: '#e4572e', neon: '#ff3df2', gala: '#c9a24a', retro: '#c8553d', minimal: '#2f5bff', christmas: '#c62f2f' };
   const FILTER_CSS = { none: 'none', bw: 'grayscale(1) contrast(1.12)', warm: 'sepia(.22) saturate(1.2) brightness(1.03)',
     vintage: 'sepia(.5) contrast(.92) brightness(1.06) saturate(.9)', cool: 'saturate(.9) hue-rotate(-12deg) brightness(1.05)', vivid: 'brightness(1.06) contrast(1.08) saturate(1.3)' };
 

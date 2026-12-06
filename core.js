@@ -16,6 +16,34 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const txt = (text, x, y, size, extra) => Object.assign({ id: uid(), type: 'text', text, x, y, size, color: '#222222', font: 'Helvetica Neue', align: 'center', bold: true, italic: false }, extra || {});
 const slot = (x, y, w, h, shot, r) => ({ id: uid(), type: 'slot', x, y, w, h, shot, r: r || 0 });
 
+// Christmas frame artwork, drawn on a canvas (so it prints the same everywhere): pine green, snow, a candy-cane border and holly.
+function xmasArt(w, h, holly) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#11442f'); g.addColorStop(1, '#0a2a1f'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0, n = Math.round(w * h / 2600); i < n; i++) { x.globalAlpha = 0.18 + rnd() * 0.5; x.fillStyle = '#fff'; x.beginPath(); x.arc(rnd() * w, rnd() * h, 1.5 + rnd() * 4.5, 0, 7); x.fill(); }
+  x.globalAlpha = 1;
+  const b = Math.round(Math.min(w, h) * 0.024), m = Math.round(b * 0.6); // candy-cane border
+  x.save(); x.beginPath(); x.rect(m, m, w - 2 * m, h - 2 * m); x.rect(m + b, m + b, w - 2 * (m + b), h - 2 * (m + b)); x.clip('evenodd');
+  x.fillStyle = '#fffdf8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c62f2f'; x.lineWidth = b * 0.75;
+  for (let t = -h; t < w + h; t += b * 1.6) { x.beginPath(); x.moveTo(t, 0); x.lineTo(t + h, h); x.stroke(); }
+  x.restore();
+  const sprig = (cx, cy, k, flip) => { // two holly leaves and three berries
+    x.save(); x.translate(cx, cy); x.scale(flip ? -k : k, k);
+    const leaf = (rot) => { x.save(); x.rotate(rot); x.beginPath(); x.moveTo(0, 0);
+      [[22, -16], [40, -6], [58, -18], [76, -4], [96, 0]].forEach(([px, py], i, a) => x.quadraticCurveTo(px - 8, py + (i % 2 ? -10 : 6), px, py));
+      [[76, 6], [58, 18], [40, 8], [22, 16]].forEach(([px, py]) => x.quadraticCurveTo(px + 8, py - 8, px, py)); x.quadraticCurveTo(8, 8, 0, 0);
+      x.fillStyle = '#2e8b4a'; x.fill(); x.strokeStyle = '#1b5e31'; x.lineWidth = 3; x.stroke();
+      x.beginPath(); x.moveTo(4, 0); x.lineTo(90, 0); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.stroke(); x.restore(); };
+    leaf(-0.5); leaf(-2.7);
+    [[-6, -4], [8, 6], [-10, 12]].forEach(([bx, by]) => { x.beginPath(); x.arc(bx, by, 11, 0, 7); x.fillStyle = '#d6302e'; x.fill(); x.strokeStyle = '#8e1b1b'; x.lineWidth = 2; x.stroke();
+      x.beginPath(); x.arc(bx - 3.5, by - 3.5, 3.2, 0, 7); x.fillStyle = 'rgba(255,255,255,.75)'; x.fill(); });
+    x.restore();
+  };
+  (holly || []).forEach(([hx, hy, k, flip]) => sprig(hx, hy, k, flip));
+  return c.toDataURL('image/jpeg', 0.9);
+}
+const XMAS_TXT = { color: '#fffdf8', font: 'Georgia', italic: true };
 const PRESETS = {
   strip: { label: 'Classic strip (2×6, 4 photos)', make: () => ({ name: 'Classic strip', w: 600, h: 1800, bg: '#ffffff',
     layers: [slot(40, 40, 520, 330, 1), slot(40, 400, 520, 330, 2), slot(40, 760, 520, 330, 3), slot(40, 1120, 520, 330, 4),
@@ -38,6 +66,15 @@ const PRESETS = {
       txt('{event}', 1470, 1010, 64, { color: '#ffffff' }), txt('{date}', 1470, 1100, 38, { color: '#bbbbbb', bold: false })] }) },
   polaroid: { label: 'Polaroid (4×4, 1 photo)', make: () => ({ name: 'Polaroid', w: 1200, h: 1200, bg: '#fbfaf7',
     layers: [slot(80, 80, 1040, 860, 1), txt('{event}', 600, 1070, 72, { font: 'Marker Felt', bold: false })] }) },
+  xmasStrip: { label: 'Christmas strip (2×6, 4 photos)', make: () => ({ name: 'Christmas strip', w: 600, h: 1800, bg: '#0f3b2c',
+    bgImage: xmasArt(600, 1800, [[95, 1640, 0.9, false], [505, 1640, 0.9, true]]),
+    layers: [slot(55, 60, 490, 310, 1), slot(55, 390, 490, 310, 2), slot(55, 720, 490, 310, 3), slot(55, 1050, 490, 310, 4),
+      txt('Merry Christmas', 300, 1470, 62, XMAS_TXT), txt('{event}', 300, 1560, 38, { color: '#f3d27a', font: 'Georgia' }),
+      txt('{date}', 300, 1720, 28, { color: '#e8dcc6', bold: false, font: 'Georgia' })] }) },
+  xmasCard: { label: 'Christmas card (6×4, 1 photo)', make: () => ({ name: 'Christmas card', w: 1800, h: 1200, bg: '#0f3b2c',
+    bgImage: xmasArt(1800, 1200, [[150, 1090, 1.1, false], [1650, 1090, 1.1, true]]),
+    layers: [slot(70, 70, 1660, 900, 1, 12),
+      txt('Merry Christmas', 900, 1070, 86, XMAS_TXT), txt('{event}  ·  {date}', 900, 1148, 38, { color: '#f3d27a', bold: false, font: 'Georgia' })] }) },
   blank: { label: 'Blank canvas', make: () => ({ name: 'New frame', w: 1200, h: 1800, bg: '#ffffff', layers: [slot(100, 100, 1000, 1000, 1)] }) },
 };
 
@@ -68,7 +105,7 @@ function compose(f, shots, scale, opts) {
     if (L.type === 'text') { textLayers.push(L); continue; }
     ctx.save(); roundRect(ctx, L.x, L.y, L.w, L.h, L.r); ctx.clip();
     const img = shots && shots[L.shot - 1];
-    if (img) { ctx.filter = (FILTERS[opts.filter && opts.filter !== 'frame' ? opts.filter : f.filter] || FILTERS.none).css; drawCover(ctx, img, L.x, L.y, L.w, L.h); ctx.filter = 'none'; }
+    if (img) drawCover(ctx, filteredShot(img, (FILTERS[opts.filter && opts.filter !== 'frame' ? opts.filter : f.filter] || FILTERS.none).css), L.x, L.y, L.w, L.h);
     else {
       ctx.fillStyle = PH_COLORS[(L.shot - 1) % PH_COLORS.length]; ctx.fillRect(L.x, L.y, L.w, L.h);
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -99,9 +136,14 @@ async function processShot(src, S, segBase) {
   else if (S.bgMode === 'ai') { const m = await aiMask(c, segBase).catch((e) => { console.warn('AI background:', e); return null; }); if (m) c = await replaceBg(c, m, S); }
   return c;
 }
-function filtered(src, css) {
-  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-  const ctx = c.getContext('2d'); ctx.filter = css; ctx.drawImage(src, 0, 0); return c;
+const filtered = (src, css) => PBFilter.apply(src, css);
+// Filtered copies of each shot, kept so switching filters back and forth in the editor stays quick.
+const shotCache = new WeakMap();
+function filteredShot(img, css) {
+  if (!css || css === 'none') return img;
+  if (img instanceof HTMLVideoElement) return PBFilter.apply(img, css);
+  let m = shotCache.get(img); if (!m) { m = {}; shotCache.set(img, m); }
+  return m[css] || (m[css] = PBFilter.apply(img, css));
 }
 // Soft skin: blend a blurred copy back in, only where the colour looks like skin.
 function softSkin(src, amount, radius) {
@@ -166,8 +208,8 @@ async function aiMask(src, base) {
   const mask = await new Promise((res) => {
     seg.onResults((r) => {
       const m = document.createElement('canvas'); m.width = src.width; m.height = src.height;
-      const ctx = m.getContext('2d'); ctx.filter = `blur(${Math.max(1, Math.round(src.width / 900))}px)`;
-      ctx.drawImage(r.segmentationMask, 0, 0, m.width, m.height);
+      const raw = document.createElement('canvas'); raw.width = m.width; raw.height = m.height; raw.getContext('2d').drawImage(r.segmentationMask, 0, 0, m.width, m.height);
+      m.getContext('2d').drawImage(PBFilter.apply(raw, `blur(${Math.max(1, Math.round(src.width / 900))}px)`), 0, 0);
       res(m);
     });
     seg.send({ image: src });
