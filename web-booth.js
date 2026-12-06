@@ -18,9 +18,15 @@ const DEFAULTS = {
 };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
 let S = Object.assign({}, DEFAULTS, load('pbweb', {}));
-const newFrame = (k) => Object.assign({ id: uid(), enabled: true, filter: 'none', bgImage: null, overlay: null }, PRESETS[k].make());
-let frames = load('pbweb-frames', null) || ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(['xmasStrip', 'xmasCard'].map((k) => Object.assign(newFrame(k), { enabled: false })));
-if (!frames.some((f) => /^Christmas/.test(f.name)) && !localStorage.getItem('pbweb-xmas')) { frames = frames.concat(['xmasStrip', 'xmasCard'].map((k) => Object.assign(newFrame(k), { enabled: false }))); localStorage.setItem('pbweb-xmas', '1'); setTimeout(persist, 0); }
+const newFrame = (k) => Object.assign({ id: uid(), enabled: true, filter: 'none', bgImage: null, overlay: null }, PRESETS[k].make(S.accent));
+const DESIGNS = ['film', 'confetti', 'polaroidStack', 'gala', 'neon', 'retro', 'magazine', 'comic', 'gallery', 'brand', 'xmasStrip', 'xmasCard'];
+const extraFrames = () => DESIGNS.map((k) => Object.assign(newFrame(k), { enabled: false }));
+let frames = load('pbweb-frames', null) || ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(extraFrames());
+const firstRun = !localStorage.getItem('pbweb-frames');
+if (!firstRun && !localStorage.getItem('pbweb-designs')) { // add the built-in designs once to an existing booth, skipping any it already has
+  const have = new Set(frames.map((f) => f.name)); frames = frames.concat(extraFrames().filter((f) => !have.has(f.name))); setTimeout(persist, 0);
+}
+localStorage.setItem('pbweb-designs', '1');
 let currentFrameId = null;
 function persist() {
   try { localStorage.setItem('pbweb', JSON.stringify(S)); localStorage.setItem('pbweb-frames', JSON.stringify(frames)); }
@@ -48,13 +54,13 @@ function fillTokens(s) {
 }
 const imgCache = new Map();
 function getImg(src) {
-  if (!src) return null;
+  if (!src || PBArt.isArt(src)) return null;
   let e = imgCache.get(src);
   if (!e) { e = new Image(); e.onload = () => renderFrames(); e.src = src; imgCache.set(src, e); }
   return e.complete && e.naturalWidth ? e : null;
 }
-const imgsReady = (f) => Promise.all([f.bgImage, f.overlay].filter(Boolean).map((src) => { getImg(src); const e = imgCache.get(src); return e.complete ? null : new Promise((r) => { e.onload = r; e.onerror = r; }); }));
-PBCore.hooks.getImg = getImg; PBCore.hooks.fillTokens = fillTokens;
+const imgsReady = (f) => Promise.all([f.bgImage, f.overlay].filter((s) => s && !PBArt.isArt(s)).map((src) => { getImg(src); const e = imgCache.get(src); return e.complete ? null : new Promise((r) => { e.onload = r; e.onerror = r; }); }));
+PBCore.hooks.getImg = getImg; PBCore.hooks.fillTokens = fillTokens; PBCore.hooks.onFonts = () => renderFrames();
 
 // ---------------------------------------------------------------- screens
 const SCREENS = ['setup', 'attract', 'shoot', 'edit', 'result'];
@@ -322,7 +328,7 @@ $('framesFile').onchange = async (e) => {
     persist(); renderFrameList(); PBWeb.toast(`${frames.length} frames imported ✓`);
   } catch (_) { PBWeb.toast('That isn’t a frames file from the Photobooth app.'); }
 };
-$('resetFrames').onclick = () => { frames = ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(['xmasStrip', 'xmasCard'].map((k) => Object.assign(newFrame(k), { enabled: false }))); persist(); renderFrameList(); };
+$('resetFrames').onclick = () => { frames = ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(extraFrames()); persist(); renderFrameList(); };
 $('camRefresh').onclick = async () => { if (!camReady) await startCamera(); fillCameraList(); };
 function renderMyStickers() {
   const box = $('myStickers'); box.innerHTML = '';
