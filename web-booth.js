@@ -10,7 +10,7 @@ const { compose, shotsNeeded, PRESETS, FILTERS, uid } = PBCore;
 const DEFAULTS = {
   event: 'Company Party 2026', welcome: 'Strike a pose!', subtitle: 'Pick a frame, then tap start', theme: 'scrapbook', accent: '#e4572e', pin: '',
   camera: 'user', mirror: true, mirrorSaved: false, countdown: 3, between: 1.5, returnAfter: 20,
-  customize: true, edFilters: true, edStickers: true, edCaption: true, edDraw: true, editTime: 60,
+  reviewShots: true, customize: true, edFilters: true, edStickers: true, edCaption: true, edDraw: true, editTime: 60,
   captions: 'Best night ever!\nCheers to {event}!\nSquad goals\n{date}', builtinStickers: true, myStickers: [],
   lookBright: 100, lookContrast: 100, lookSat: 100, beauty: 'off', bgMode: 'off', bgImage: null, bgColor: '#ffffff', greenTol: 45,
   allowSave: true, allowPrint: false, qr: false, uploadUrl: '', uploadKey: '', driveFolder: '', keepLocal: false,
@@ -169,36 +169,53 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let actx;
 function beep(f, d) { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; g.gain.value = 0.15; o.connect(g); g.connect(actx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d); o.stop(actx.currentTime + d); } catch (_) {} }
 function flash() { const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
+// Stop button: any wait during the countdown ends at once.
+const STOP = new Error('stopped'); let stopNow = false;
+async function wait(ms) { const end = Date.now() + ms; while (Date.now() < end) { if (stopNow) throw STOP; await sleep(Math.min(100, end - Date.now())); } if (stopNow) throw STOP; }
+async function shootOne(i, n, retake) {
+  const label = retake ? `Retake: photo ${i + 1}` : n > 1 ? `Photo ${i + 1} of ${n}` : 'Get ready!';
+  $('label').textContent = label;
+  for (let s = Math.max(1, S.countdown | 0); s > 0; s--) {
+    $('count').textContent = s;
+    if (rtc) rtc.send({ type: 'tick', n: s, label });
+    beep(s === 1 ? 880 : 660, 0.15); await wait(1000);
+  }
+  $('count').textContent = ''; if (rtc) rtc.send({ type: 'tick', n: 0, label });
+  const raw = await grabShot(); flash(); beep(1400, 0.08);
+  if (!raw) throw new Error('camera');
+  $('label').textContent = 'Nice!';
+  return PBCore.processShot(raw, S, SEG_BASE);
+}
+const slotAspects = (f, n) => Array.from({ length: n }, (_, i) => { const l = f.layers.find((x) => x.type === 'slot' && x.shot === i + 1); return l ? l.w / l.h : null; });
 async function startSession() {
   if (busy) return;
   const f = frames.find((x) => x.id === currentFrameId) || enabledFrames()[0];
   if (!f) { PBWeb.toast('No frames are ticked in setup.'); return; }
   if (!camReady || (!video.videoWidth && S.camera !== 'wireless')) { await startCamera(); if (!camReady) { PBWeb.toast('The camera isn’t ready yet.'); return; } }
-  busy = true; shots = []; show('shoot');
+  busy = true; stopNow = false; shots = []; show('shoot'); $('stopShoot').classList.remove('hidden');
   const n = shotsNeeded(f);
   try {
-    for (let i = 0; i < n; i++) {
-      const label = n > 1 ? `Photo ${i + 1} of ${n}` : 'Get ready!';
-      $('label').textContent = label;
-      for (let s = Math.max(1, S.countdown | 0); s > 0; s--) {
-        const cd = $('count'); cd.textContent = s;
-        if (rtc) rtc.send({ type: 'tick', n: s, label });
-        beep(s === 1 ? 880 : 660, 0.15); await sleep(1000);
-      }
-      $('count').textContent = ''; if (rtc) rtc.send({ type: 'tick', n: 0, label });
-      const raw = await grabShot(); flash(); beep(1400, 0.08);
-      if (!raw) throw new Error('camera');
-      $('label').textContent = 'Nice!';
-      shots.push(await PBCore.processShot(raw, S, SEG_BASE));
-      if (i < n - 1) await sleep(Math.max(300, S.between * 1000));
+    for (let i = 0; i < n; i++) { shots[i] = await shootOne(i, n); if (i < n - 1) await wait(Math.max(300, S.between * 1000)); }
+    if (S.reviewShots) for (;;) { // guests check the photos and retake any of them
+      $('label').textContent = ''; await wait(250);
+      const redo = await PBCheck.open({ root: $('shoot'), shots, aspects: slotAspects(f, n), seconds: 30 });
+      if (redo === 'stop') throw STOP;
+      if (!redo.length) break;
+      try { for (const i of redo) { shots[i] = await shootOne(i, n, true); await wait(600); } }
+      catch (e) { if (e !== STOP) throw e; stopNow = false; } // Stop during a retake: back to the check, old photo kept
     }
+    $('stopShoot').classList.add('hidden');
     await imgsReady(f);
     const tools = ['filters', 'stickers', 'caption', 'draw'].filter((t) => S['ed' + t[0].toUpperCase() + t.slice(1)]);
     const spec = S.customize && tools.length ? await customize(f, tools) : null;
     await showResult(f, spec);
-  } catch (e) { console.error(e); PBWeb.toast('Something went wrong with the camera. Try again.'); show('attract'); }
-  finally { busy = false; }
+  } catch (e) {
+    PBCheck.close(); $('count').textContent = ''; if (rtc) rtc.send({ type: 'tick', n: 0, label: '' });
+    if (e === STOP) { PBWeb.toast('Stopped. Tap Start when you’re ready.'); show('attract'); }
+    else { console.error(e); PBWeb.toast('Something went wrong with the camera. Try again.'); show('attract'); }
+  } finally { busy = false; stopNow = false; $('stopShoot').classList.add('hidden'); }
 }
+$('stopShoot').onclick = () => { stopNow = true; PBCheck.act('stop'); };
 const allStickers = () => (S.builtinStickers ? window.PB_STICKERS || [] : []).concat(S.myStickers || []);
 let editor = null;
 function customize(f, tools) {

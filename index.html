@@ -64,6 +64,7 @@
     </div>
     <div class="card">
       <h3>Guest customizing</h3>
+      <label class="chk"><input data-k="reviewShots" type="checkbox"> Let guests check their photos and retake any of them</label>
       <label class="chk"><input data-k="customize" type="checkbox"> Let guests customize their photo</label>
       <div class="cust-on">
         <label class="chk"><input data-k="edFilters" type="checkbox"> Filters</label>
@@ -132,6 +133,7 @@
   <div id="shootWrap" class="shoot-wrap"></div>
   <div id="label" class="label"></div>
   <div id="count" class="count marker"></div>
+  <button id="stopShoot" class="pb-stop hidden" type="button">✕ Stop</button>
 </section>
 <section id="edit" class="r-screen kraft hidden"><div id="edRoot"></div></section>
 <section id="result" class="r-screen review kraft hidden">
@@ -167,6 +169,7 @@
 <script src="filter.js"></script>
 <script src="frame-art.js"></script>
 <script src="core.js"></script>
+<script src="shots-check.js"></script>
 <script src="stickers.js"></script>
 <script src="editor.js"></script>
 <script src="web-common.js"></script>
