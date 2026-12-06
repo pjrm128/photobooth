@@ -71,6 +71,7 @@ function show(name) {
   SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== name));
   if (name === 'attract' || name === 'shoot') placeVideo(name === 'attract' ? $('previewWrap') : $('shootWrap'));
   else $('cam').classList.add('hidden');
+  if (name === 'attract') guideFor(null, 1); else if (name !== 'shoot') PBGuide.hide();
   if (name === 'attract') { applyBranding(); renderFrames(); }
   if (name === 'setup') fillSetup();
 }
@@ -89,7 +90,7 @@ function renderFrames() {
     const b = document.createElement('button'); b.className = 'frame' + (f.id === currentFrameId ? ' on' : '');
     b.innerHTML = '<span class="tape"></span>'; b.appendChild(compose(f, null, 220 / Math.max(f.w, f.h)));
     const s = document.createElement('span'); s.textContent = f.name; b.appendChild(s);
-    b.onclick = () => { currentFrameId = f.id; renderFrames(); };
+    b.onclick = () => { currentFrameId = f.id; renderFrames(); guideFor(null, 1); };
     box.appendChild(b);
   });
 }
@@ -172,7 +173,8 @@ function flash() { const f = $('flash'); f.classList.add('on'); requestAnimation
 // Stop button: any wait during the countdown ends at once.
 const STOP = new Error('stopped'); let stopNow = false;
 async function wait(ms) { const end = Date.now() + ms; while (Date.now() < end) { if (stopNow) throw STOP; await sleep(Math.min(100, end - Date.now())); } if (stopNow) throw STOP; }
-async function shootOne(i, n, retake) {
+async function shootOne(i, n, retake, f) {
+  guideFor(f, i + 1);
   const label = retake ? `Retake: photo ${i + 1}` : n > 1 ? `Photo ${i + 1} of ${n}` : 'Get ready!';
   $('label').textContent = label;
   for (let s = Math.max(1, S.countdown | 0); s > 0; s--) {
@@ -186,6 +188,12 @@ async function shootOne(i, n, retake) {
   $('label').textContent = 'Nice!';
   return PBCore.processShot(raw, S, SEG_BASE);
 }
+// Print guide on the live view: what part of the camera picture lands in photo spot `shot` of frame f.
+function guideFor(f, shot) {
+  f = f || frames.find((x) => x.id === currentFrameId) || enabledFrames()[0];
+  const l = f && f.layers.find((x) => x.type === 'slot' && x.shot === shot);
+  if (l) PBGuide.show(() => video, l.w / l.h); else PBGuide.hide();
+}
 const slotAspects = (f, n) => Array.from({ length: n }, (_, i) => { const l = f.layers.find((x) => x.type === 'slot' && x.shot === i + 1); return l ? l.w / l.h : null; });
 async function startSession() {
   if (busy) return;
@@ -195,13 +203,13 @@ async function startSession() {
   busy = true; stopNow = false; shots = []; show('shoot'); $('stopShoot').classList.remove('hidden');
   const n = shotsNeeded(f);
   try {
-    for (let i = 0; i < n; i++) { shots[i] = await shootOne(i, n); if (i < n - 1) await wait(Math.max(300, S.between * 1000)); }
+    for (let i = 0; i < n; i++) { shots[i] = await shootOne(i, n, false, f); if (i < n - 1) await wait(Math.max(300, S.between * 1000)); }
     if (S.reviewShots) for (;;) { // guests check the photos and retake any of them
-      $('label').textContent = ''; await wait(250);
+      $('label').textContent = ''; PBGuide.hide(); await wait(250);
       const redo = await PBCheck.open({ root: $('shoot'), shots, aspects: slotAspects(f, n), seconds: 30 });
       if (redo === 'stop') throw STOP;
       if (!redo.length) break;
-      try { for (const i of redo) { shots[i] = await shootOne(i, n, true); await wait(600); } }
+      try { for (const i of redo) { shots[i] = await shootOne(i, n, true, f); await wait(600); } }
       catch (e) { if (e !== STOP) throw e; stopNow = false; } // Stop during a retake: back to the check, old photo kept
     }
     $('stopShoot').classList.add('hidden');

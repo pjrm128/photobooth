@@ -61,3 +61,33 @@
     return true; };
   window.PBCheck = { open, close, act, isOpen: () => !!current };
 })();
+
+/* Print guide over the live camera view: a frame around the part of the picture that will be printed in the current photo spot
+   (each photo is cropped to fill its spot), with the rest dimmed. PBGuide.show(getSource, aspect, label) / PBGuide.hide(). */
+(function () {
+  'use strict';
+  let el = null, timer = null, src = null, aspect = 0, shown = null;
+  function place() {
+    const v = src && src(); if (!v || !el) return;
+    const sw = v.videoWidth || v.width, sh = v.videoHeight || v.height, par = v.parentNode;
+    if (!sw || !sh || !aspect || v.classList.contains('hidden') || !v.offsetWidth) { el.style.display = 'none'; return; }
+    if (el.parentNode !== par) par.insertBefore(el, v.nextSibling);
+    const r = v.getBoundingClientRect(), pr = par === document.body ? { left: 0, top: 0 } : par.getBoundingClientRect();
+    if (!v.classList.contains('pb-fit')) { if (shown && shown !== v) shown.classList.remove('pb-fit'); v.classList.add('pb-fit'); shown = v; } // show the whole camera picture
+    const k = Math.min(r.width / sw, r.height / sh), ox = r.left + (r.width - sw * k) / 2, oy = r.top + (r.height - sh * k) / 2; // object-fit: contain
+    let cw = sw, ch = sw / aspect; if (ch > sh) { ch = sh; cw = sh * aspect; } // the crop drawCover makes
+    let L = ox + (sw - cw) / 2 * k, T = oy + (sh - ch) / 2 * k, R = L + cw * k, B = T + ch * k;
+    L = Math.max(L, r.left); T = Math.max(T, r.top); R = Math.min(R, r.right); B = Math.min(B, r.bottom);
+    const all = Math.abs(cw - sw) < 2 && Math.abs(ch - sh) < 2; // the photo spot has the camera's shape: nothing is cut off
+    el.style.display = all ? 'none' : '';
+    Object.assign(el.style, { left: (L - pr.left) + 'px', top: (T - pr.top) + 'px', width: (R - L) + 'px', height: (B - T) + 'px' });
+  }
+  function show(getSource, a, label) {
+    src = getSource; aspect = a || 0;
+    if (!el) { el = document.createElement('div'); el.className = 'pb-guide'; el.innerHTML = '<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span></span>'; }
+    el.querySelector('span').textContent = label || 'Inside the lines gets printed';
+    place(); if (!timer) timer = setInterval(place, 300);
+  }
+  function hide() { clearInterval(timer); timer = null; if (el) el.remove(); if (shown) shown.classList.remove('pb-fit'); shown = null; }
+  window.PBGuide = { show, hide };
+})();
