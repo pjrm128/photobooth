@@ -263,7 +263,7 @@ async function upload(mine) {
   $('qr').classList.remove('hidden');
   // Booth-made link: the QR shows at once and keeps working offline; the photo is sent when the internet is back.
   const code = await serverTakesCodes(S.uploadUrl) ? (mine.code = mine.code || randomCode()) : '';
-  if (code) { $('qrImg').innerHTML = qrSvg(S.uploadUrl + (S.uploadUrl.includes('?') ? '&' : '?') + 'c=' + code); $('qrText').textContent = 'Scan to get your photo'; }
+  if (code) { $('qrImg').innerHTML = qrSvg(S.uploadUrl + (S.uploadUrl.includes('?') ? '&' : '?') + 'g=' + code); $('qrText').textContent = 'Scan to get your photo'; }
   else { $('qrImg').innerHTML = '<p>Uploading…</p>'; $('qrText').textContent = 'Getting your QR code…'; }
   const job = { code, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: mine.name, code: code || undefined, data: mine.dataUrl.split(',')[1] } };
   const r = await sendPhoto(job);
@@ -279,16 +279,17 @@ async function sendPhoto(job) {
   try { res = await fetch(job.url, { method: 'POST', body: JSON.stringify(job.body), signal: AbortSignal.timeout(60000) }); }
   catch (e) { return { ok: false, offline: true, error: OFFLINE }; }
   if (res.status >= 500) return { ok: false, offline: true, error: OFFLINE };
-  try { const r = await res.json(); if (r && r.codes) codeServers.add(job.url); return r || {}; }
+  try { const r = await res.json(); if (r && r.guestLinks) codeServers.add(job.url); return r || {}; }
   catch (e) { return { ok: false, error: 'Photo server not ready (it needs its one-time Google approval, or the URL is wrong).' }; }
 }
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
-const codeServers = new Set(JSON.parse(localStorage.getItem('pbweb-code-servers') || '[]'));
-codeServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-code-servers', JSON.stringify([...this])); return this; })(codeServers.add);
+const KATAPULT_SERVER_URL = 'https://script.google.com/macros/s/AKfycbxGlbuy95DONCoT1pp3tugtV_gi_wd9I1NtX1OdGJ3KUoEH8jnLSQSxlBzDgAeSpaqS9w/exec'; // takes booth-made links (?g=)
+const codeServers = new Set([KATAPULT_SERVER_URL, ...JSON.parse(localStorage.getItem('pbweb-guest-link-servers') || '[]')]);
+codeServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-guest-link-servers', JSON.stringify([...this])); return this; })(codeServers.add);
 async function serverTakesCodes(url) {
   if (!url) return false;
   if (codeServers.has(url)) return true;
-  try { const r = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'caps=1', { signal: AbortSignal.timeout(4000) })).json(); if (r && r.codes) { codeServers.add(url); return true; } } catch (e) {}
+  try { const r = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'caps=1', { signal: AbortSignal.timeout(4000) })).json(); if (r && r.guestLinks) { codeServers.add(url); return true; } } catch (e) {}
   return false;
 }
 // Photos waiting for the internet, kept in IndexedDB (store 'uploads') and sent every 30 s or when the connection returns.
