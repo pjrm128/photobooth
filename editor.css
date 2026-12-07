@@ -111,3 +111,30 @@
 .pb-guide span { position: absolute; left: 14px; top: 14px; white-space: nowrap; padding: 5px 12px; border-radius: 999px;
   background: rgba(0,0,0,.55); color: #fff; font: 700 14px/1.2 system-ui, sans-serif; letter-spacing: .02em; }
 video.pb-fit, canvas.pb-fit { object-fit: contain !important; background: #111 !important; }
+/* Guests' face prop choices on the start screen (PBProps.picker) */
+.pb-props { display: flex; align-items: flex-start; justify-content: flex-start; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 4px 2px; margin: 4px auto 0; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.pb-props::-webkit-scrollbar { display: none; }
+.pb-props > :first-child { margin-left: auto; } .pb-props > :last-child { margin-right: auto; } /* centred when it fits, scrolls from the start when it doesn't */
+.pb-props-lbl { align-self: center; font-weight: 800; font-size: 14px; color: var(--soft, #7a6a55); margin-right: 2px; flex: none; }
+.pb-prop { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.pb-prop i { width: 50px; height: 50px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.18); transition: transform .12s, box-shadow .12s; }
+.pb-prop img { max-width: 34px; max-height: 34px; }
+.pb-prop b { font-size: 20px; color: #8a7d6c; }
+.pb-prop span { font-size: 12px; font-weight: 800; }
+.pb-prop.on i { box-shadow: 0 0 0 4px var(--accent), 0 4px 10px rgba(0,0,0,.25); transform: scale(1.08); }
+.pb-prop:active i { transform: scale(.94); }
+/* phones held sideways: short screen, so a slimmer panel and more room for the photo */
+@media (min-aspect-ratio: 5/4) and (max-height: 560px) {
+  .ed { padding: 8px; gap: 10px; }
+  .ed-stage { --ed-pad: 10px; }
+  .ed-side { width: min(330px, 42vw); padding: 10px; gap: 8px; border-radius: 12px; }
+  .ed-title { font-size: 22px; }
+  .ed-tab { padding: 6px 2px; font-size: 13px; border-width: 2px; }
+  .ed-panel { gap: 8px; }
+  .ed-filters { grid-template-columns: repeat(4, 1fr); }
+  .ed-grid { gap: 6px; }
+  .ed-filter, .ed-sticker { padding: 3px; font-size: 11px; border-width: 2px; }
+  .ed-actions { gap: 6px; }
+  .ed-actions .pill { padding: 9px 4px; font-size: 14px; }
+  .ed-actions .ed-done { font-size: 16px; }
+}

@@ -169,6 +169,13 @@ async function processShot(src, S, segBase) {
 const filtered = (src, css) => PBFilter.apply(src, css);
 // Filtered copies of each shot, kept so switching filters back and forth in the editor stays quick.
 const shotCache = new WeakMap();
+// The session's photos as a GIF flipbook, shaped like the frame's first photo spot and with the same colour filter.
+function sessionGif(f, shots, filterId, o) {
+  if (!window.PBGif || !shots || shots.length < 2) return null;
+  const l = f.layers.find((x) => x.type === 'slot' && x.shot === 1);
+  const css = (FILTERS[filterId && filterId !== 'frame' ? filterId : f.filter] || FILTERS.none).css;
+  return PBGif.fromShots(shots, Object.assign({ aspect: l ? l.w / l.h : 0, filter: (c) => (css && css !== 'none' ? PBFilter.apply(c, css) : c) }, o || {}));
+}
 function filteredShot(img, css) {
   if (!css || css === 'none') return img;
   if (img instanceof HTMLVideoElement) return PBFilter.apply(img, css);
@@ -260,5 +267,5 @@ async function replaceBg(src, mask, S) {
   return c;
 }
 PBArt.fontsReady.then(() => hooks.onFonts && hooks.onFonts());
-window.PBCore = { upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segLoaded: () => !!segmenter };
+window.PBCore = { sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segLoaded: () => !!segmenter };
 })();

@@ -72,6 +72,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mount { position: relative; background: var(--white); padding: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .mount img { display: block; max-width: 78vw; max-height: 42vh; }
 .mount .tape { top: -12px; left: 50%; margin-left: -45px; }
+/* the session GIF sits next to the strip */
+.result-pics { display: flex; gap: 16px; align-items: center; justify-content: center; max-width: 100%; }
+.gif-mount { transform: rotate(2deg); flex: none; }
+.has-gif .result-pics .mount img { max-width: 43vw; }
 .qr-card { background: var(--white); border-top: 7px solid var(--accent); padding: 12px; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
 .qr-card svg { width: 170px; height: 170px; display: block; }
 .qr-card p { margin: 4px 0 0; font-weight: 800; }

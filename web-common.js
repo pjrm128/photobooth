@@ -35,14 +35,17 @@
     return canvas;
   }
   // Save to the device: the share sheet where there is one (phones: "Save Image"), otherwise a download.
-  async function saveImage(canvas, name) { // canvas, or a ready Blob (boomerang GIF)
+  async function saveImage(canvas, name, more) { // canvas or Blob; more = [{ blob, name }] shared along with it (the GIF)
     const blob = canvas instanceof Blob ? canvas : await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
-    const file = new File([blob], name, { type: blob.type || 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
+    const all = [{ blob, name }].concat(more || []);
+    const files = all.map((x) => new File([x.blob], x.name, { type: x.blob.type || 'image/jpeg' }));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
     }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    all.forEach((x, i) => setTimeout(() => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(x.blob); a.download = x.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }, i * 400));
     return 'downloaded';
   }
   // Print one photo at its real size through the device's print dialog (AirPrint, Android print, etc.).

@@ -64,7 +64,7 @@
     </div>
     <div class="card">
       <h3>Guest customizing</h3>
-      <label class="chk"><input data-k="boomerang" type="checkbox"> Offer a Boomerang too (a short looping clip; shared, not printed)</label>
+      <label class="chk"><input data-k="boomerang" type="checkbox"> Make a GIF of each session's photos too (shown next to the strip and shared with it; not printed)</label>
       <label class="chk"><input data-k="reviewShots" type="checkbox"> Let guests check their photos and retake any of them</label>
       <label class="chk"><input data-k="customize" type="checkbox"> Let guests customize their photo</label>
       <div class="cust-on">
@@ -86,7 +86,7 @@
       <label>Contrast <b id="v-lookContrast"></b><input data-k="lookContrast" type="range" min="60" max="140"></label>
       <label>Colour <b id="v-lookSat"></b><input data-k="lookSat" type="range" min="0" max="200"></label>
       <label>Soft skin<select data-k="beauty"><option value="off">Off</option><option value="low">Light</option><option value="med">Medium</option><option value="high">Strong</option></select></label>
-      <label>Face props <small>(on every face, live and in the photo)</small><select data-k="faceProps"><option value="off">Off</option><option value="party">Party: hat and shades</option><option value="specs">Specs and a moustache</option><option value="royal">Royal: a crown</option><option value="santa">Santa hat and red nose</option><option value="reindeer">Reindeer antlers and red nose</option><option value="bunny">Bunny ears and bow tie</option><option value="mix">Mix: a different set on each face</option></select></label>
+      <label class="chk"><input data-k="propsPick" type="checkbox"> Let guests add face props (hats, glasses, antlers...; they pick on the start screen, live and in the photos)</label>
       <label>Background<select data-k="bgMode"><option value="off">Keep the real background</option><option value="green">Replace a green screen</option><option value="ai">Remove the background with AI</option></select></label>
       <div class="bg-on">
         <label>New background colour<input data-k="bgColor" type="color"></label>
@@ -130,8 +130,8 @@
     <h1 id="title" class="marker">Strike a pose!</h1>
     <p id="sub" class="sub">Pick a frame, then tap start</p>
     <div id="frames" class="frames"></div>
+    <div id="propsRow" class="hidden"></div>
     <button id="start" class="sticker marker">Start!</button>
-    <button id="gifStart" class="pill cream hidden" style="display:block;flex:0 0 auto;align-self:center;margin:14px auto 0;font-size:20px">&#8635; Boomerang</button>
   </div>
 </section>
 <section id="shoot" class="r-screen hidden">
@@ -145,7 +145,10 @@
   <i class="doodle d-spark" style="top:14px;left:14px"></i>
   <i class="doodle d-confetti acc" style="top:14px;right:16px"></i>
   <div class="result-wrap">
-    <div class="mount"><span class="tape"></span><img id="resultImg" alt="Your photo"></div>
+    <div class="result-pics">
+      <div class="mount"><span class="tape"></span><img id="resultImg" alt="Your photo"></div>
+      <div id="gifMount" class="mount gif-mount hidden"><span class="tape"></span><img id="resultGif" alt="Your photos as a moving GIF"></div>
+    </div>
     <div class="result-side">
       <h1 class="marker">Looking good!</h1>
       <div id="qr" class="qr-card hidden"><i class="clip"></i><div id="qrImg"></div><p id="qrText">Scan for your copy</p></div>

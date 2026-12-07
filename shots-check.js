@@ -26,6 +26,7 @@
         <div class="timer"><div class="pb-check-bar"></div></div></div>`;
       const grid = el.querySelector('.pb-check-grid'), btnRe = el.querySelector('.pb-check-retake'), btnOk = el.querySelector('.pb-check-ok'), bar = el.querySelector('.pb-check-bar');
       grid.style.setProperty('--cols', n <= 1 ? 1 : n === 2 || n === 4 ? 2 : 3);
+      grid.style.setProperty('--lcols', n <= 4 ? n : Math.ceil(n / 2)); // wide screens: one row
       let last = Date.now();
       const touch = () => { last = Date.now(); if (o.onActivity) o.onActivity(); };
       const sync = () => {

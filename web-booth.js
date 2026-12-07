@@ -13,12 +13,13 @@ const DEFAULTS = {
   camera: 'user', mirror: true, mirrorSaved: false, countdown: 3, between: 1.5, returnAfter: 20,
   reviewShots: true, customize: true, edFilters: true, edStickers: true, edCaption: true, edDraw: true, editTime: 60,
   captions: 'Best night ever!\nCheers to {event}!\nSquad goals\n{date}', builtinStickers: true, myStickers: [],
-  lookBright: 100, lookContrast: 100, lookSat: 100, beauty: 'off', bgMode: 'off', bgImage: null, bgColor: '#ffffff', greenTol: 45, livePreview: true, boomerang: true, faceProps: 'off',
+  lookBright: 100, lookContrast: 100, lookSat: 100, beauty: 'off', bgMode: 'off', bgImage: null, bgColor: '#ffffff', greenTol: 45, livePreview: true, boomerang: true, faceProps: 'off', propsPick: true,
   allowSave: true, allowPrint: false, qr: false, uploadUrl: '', uploadKey: '', driveFolder: '', keepLocal: false,
   room: Math.random().toString(36).slice(2, 10), running: false,
 };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
 let S = Object.assign({}, DEFAULTS, load('pbweb', {}));
+S.faceProps = 'off'; // guests pick props each session
 const newFrame = (k) => Object.assign({ id: uid(), enabled: true, filter: 'none', bgImage: null, overlay: null }, PRESETS[k].make(S.accent));
 const DESIGNS = ['film', 'confetti', 'polaroidStack', 'gala', 'neon', 'retro', 'magazine', 'comic', 'gallery', 'brand', 'xmasStrip', 'xmasCard'];
 const extraFrames = () => DESIGNS.map((k) => Object.assign(newFrame(k), { enabled: false }));
@@ -70,6 +71,7 @@ PBCore.hooks.getImg = getImg; PBCore.hooks.fillTokens = fillTokens; PBCore.hooks
 const SCREENS = ['setup', 'attract', 'shoot', 'edit', 'result'];
 let screen = 'setup';
 function show(name) {
+  if (name === 'attract' && screen === 'result') S.faceProps = 'off'; // the next guests start without props
   screen = name;
   SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== name));
   if (name === 'attract' || name === 'shoot') placeVideo(name === 'attract' ? $('previewWrap') : $('shootWrap'));
@@ -82,7 +84,8 @@ function show(name) {
 function applyBranding() {
   PBWeb.applyTheme(S.theme, S.accent);
   $('title').textContent = S.welcome; $('sub').textContent = S.subtitle;
-  $('gifStart').classList.toggle('hidden', !S.boomerang);
+  if (!S.propsPick) S.faceProps = 'off';
+  $('propsRow').classList.toggle('hidden', !S.propsPick); PBProps.setPicked($('propsRow'), S.faceProps);
   const css = PBCore.lookCss(S); $('cam').style.filter = css === 'none' ? '' : css;
 }
 const enabledFrames = () => frames.filter((f) => f.enabled);
@@ -229,35 +232,6 @@ async function startSession() {
   } finally { busy = false; stopNow = false; $('stopShoot').classList.add('hidden'); }
 }
 $('stopShoot').onclick = () => { stopNow = true; PBCheck.act('stop'); };
-// ---- Boomerang: 16 frames over 1.6 s, played forward and back as a GIF
-async function startBoomerang() {
-  if (busy || !S.boomerang) return;
-  if (!camReady || (!video.videoWidth && S.camera !== 'wireless')) { await startCamera(); if (!camReady) { PBWeb.toast('The camera isn’t ready yet.'); return; } }
-  busy = true; stopNow = false; show('shoot'); $('stopShoot').classList.remove('hidden');
-  PBGuide.show(() => video, PBGif.ASPECT, 'Inside the lines is the boomerang');
-  try {
-    let label = 'Boomerang! Get ready to move'; $('label').textContent = label;
-    for (let s = Math.max(1, S.countdown | 0); s > 0; s--) { $('count').textContent = s; if (rtc) rtc.send({ type: 'tick', n: s, label }); beep(s === 1 ? 880 : 660, 0.15); await wait(1000); }
-    $('count').textContent = ''; label = 'Move! Wave, jump, cheers!'; $('label').textContent = label; if (rtc) rtc.send({ type: 'tick', n: 0, label }); beep(1400, 0.08);
-    const raw = await PBGif.record(video, S.mirrorSaved, 16, 100, () => stopNow).catch((e) => { throw stopNow ? STOP : e; });
-    beep(1400, 0.08); PBGuide.hide(); $('label').textContent = 'Making your boomerang…'; await sleep(30);
-    const frames = []; for (const c of raw) frames.push(await PBCore.processShot(c, S, SEG_BASE));
-    const [font] = PBWeb.CAPTION_FONT[S.theme] || PBWeb.CAPTION_FONT.scrapbook;
-    const dataUrl = PBGif.make(frames, { event: fillTokens('{event}'), accent: S.accent, font });
-    $('stopShoot').classList.add('hidden');
-    const blob = await (await fetch(dataUrl)).blob();
-    last = { f: null, canvas: blob, dataUrl, name: `photobooth-${PBWeb.stamp()}.gif`, gif: true };
-    $('resultImg').src = dataUrl; $('status').textContent = '';
-    $('saveBtn').classList.toggle('hidden', !S.allowSave); $('printBtn').classList.add('hidden'); $('qr').classList.add('hidden');
-    show('result'); resetTimer();
-    if (S.keepLocal) savedLocal(last).catch(() => {});
-    if (S.qr && S.uploadUrl) upload(last);
-  } catch (e) {
-    $('count').textContent = ''; PBGuide.hide(); if (rtc) rtc.send({ type: 'tick', n: 0, label: '' });
-    if (e !== STOP) { console.error(e); PBWeb.toast('Something went wrong with the camera. Try again.'); }
-    show('attract');
-  } finally { busy = false; stopNow = false; $('stopShoot').classList.add('hidden'); }
-}
 const allStickers = () => (S.builtinStickers ? window.PB_STICKERS || [] : []).concat(S.myStickers || []);
 let editor = null;
 function customize(f, tools) {
@@ -290,8 +264,24 @@ async function showResult(f, spec) {
   $('printBtn').classList.toggle('hidden', !S.allowPrint);
   $('qr').classList.add('hidden');
   show('result'); resetTimer();
+  makeGif(f, spec, last);
   if (S.keepLocal) savedLocal(last).catch(() => {});
   if (S.qr && S.uploadUrl) upload(last);
+}
+// The session's photos as a GIF, shown next to the strip (made just after the result shows, so that isn't held up).
+function makeGif(f, spec, mine) {
+  $('gifMount').classList.add('hidden'); $('result').classList.remove('has-gif');
+  if (!S.boomerang || shots.length < 2) { mine.gifReady = Promise.resolve(null); return; }
+  const [font] = PBWeb.CAPTION_FONT[S.theme] || PBWeb.CAPTION_FONT.scrapbook, list = shots.slice();
+  mine.gifReady = new Promise((res) => setTimeout(async () => {
+    try {
+      const dataUrl = PBCore.sessionGif(f, list, spec && spec.filter, { event: fillTokens('{event}'), accent: S.accent, font });
+      const blob = await (await fetch(dataUrl)).blob();
+      mine.gif = { dataUrl, blob, name: mine.name.replace(/\.jpg$/, '.gif') };
+      if (last === mine) { $('resultGif').src = dataUrl; $('gifMount').classList.remove('hidden'); $('result').classList.add('has-gif'); }
+      res(mine.gif);
+    } catch (e) { console.warn('GIF:', e); res(null); }
+  }, 80));
 }
 async function upload(mine) {
   $('qr').classList.remove('hidden');
@@ -302,6 +292,11 @@ async function upload(mine) {
   const job = { code, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: mine.name, code: code || undefined, data: mine.dataUrl.split(',')[1] } };
   const r = await sendPhoto(job);
   if (r.offline && code) { await queuePut(job).catch(() => {}); showQueue(); }
+  if (code) mine.gifReady.then((g) => { // the GIF goes up too, linked to the photo so the guest's page shows both
+    if (!g) return;
+    const gc = randomCode(), gj = { code: gc, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: g.name, code: gc, pair: code, data: g.dataUrl.split(',')[1] } };
+    return sendPhoto(gj).then((x) => { if (x.offline) return queuePut(gj).then(showQueue); });
+  }).catch(() => {});
   if (last !== mine) return;
   if (r.ok && r.url) { if (!code) { $('qrImg').innerHTML = qrSvg(r.url); $('qrText').textContent = 'Scan to get your photo'; } }
   else if (r.offline && code) $('qrText').textContent = 'Scan to get your photo. It will appear on that page as soon as this booth is back online.';
@@ -357,11 +352,11 @@ function resetTimer() {
   retT = setInterval(() => { const left = total - (Date.now() - retStart); $('timerBar').style.width = Math.max(0, left / total * 100) + '%'; if (left <= 0) { clearInterval(retT); if (screen === 'result') show('attract'); } }, 100);
 }
 $('start').onclick = () => startSession();
-$('retake').onclick = () => { clearInterval(retT); last && last.gif ? startBoomerang() : startSession(); };
-$('gifStart').onclick = () => startBoomerang();
+$('retake').onclick = () => { clearInterval(retT); startSession(); };
+PBProps.picker($('propsRow'), S.faceProps, (id) => { S.faceProps = id; if (id !== 'off') PBProps.warm(); });
 $('done').onclick = () => { clearInterval(retT); show('attract'); };
 $('result').addEventListener('pointerdown', resetTimer);
-$('saveBtn').onclick = async () => { resetTimer(); const r = await PBWeb.saveImage(last.canvas, last.name); if (r !== 'cancelled') $('status').textContent = r === 'shared' ? 'Shared ✓' : 'Saved ✓'; resetTimer(); };
+$('saveBtn').onclick = async () => { resetTimer(); const r = await PBWeb.saveImage(last.canvas, last.name, last.gif ? [{ blob: last.gif.blob, name: last.gif.name }] : []); if (r !== 'cancelled') $('status').textContent = r === 'shared' ? 'Shared ✓' : 'Saved ✓'; resetTimer(); };
 $('printBtn').onclick = () => { resetTimer(); PBWeb.printImage(last.dataUrl, last.f.w / DPI, last.f.h / DPI); };
 
 // ---------------------------------------------------------------- photos kept on this device (IndexedDB)

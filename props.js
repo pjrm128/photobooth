@@ -1,7 +1,8 @@
 /* Face props: hats, glasses, noses... placed on every face, live on screen and in the photos.
    Uses MediaPipe face detection (bundled, runs offline): six points per face (eyes, nose, mouth, ears).
    Shared by the desktop booth and the phone/tablet booth. ASCII only.
-   PBProps.init(base) / active(S) / drawLive(ctx, src, w, h, S) / applyToPhoto(canvas, S) -> canvas */
+   PBProps.init(base) / active(S) / drawLive(ctx, src, w, h, S) / applyToPhoto(canvas, S) -> canvas
+   PBProps.picker(el, current, onPick): the guests' row of prop choices on the start screen (S.faceProps holds the pick). */
 (function () {
   'use strict';
   // where: 'eyes' (centre between the eyes), 'nose', 'lip' (between nose and mouth), 'chin';
@@ -119,7 +120,24 @@
       var x = out.getContext('2d'); x.drawImage(c, 0, 0); draw(x, fs, S); return out;
     });
   }
+  // Guests choose: a row of round buttons, each showing its set's main prop.
+  var CHOICES = [['off', 'None', ''], ['party', 'Party', 'partyhat'], ['santa', 'Santa', 'santahat'], ['reindeer', 'Reindeer', 'antlers'],
+    ['specs', 'Specs', 'glasses'], ['royal', 'Royal', 'crown'], ['bunny', 'Bunny', 'ears'], ['mix', 'Mix', 'shades']];
+  function picker(el, current, onPick) {
+    var src = function (id) { var st = (window.PB_STICKERS || []).filter(function (s) { return s.id === id; })[0]; return st ? st.src : ''; };
+    el.classList.add('pb-props');
+    el.innerHTML = '<span class="pb-props-lbl">Props</span>' + CHOICES.map(function (c) {
+      return '<button type="button" class="pb-prop' + (c[0] === (current || 'off') ? ' on' : '') + '" data-id="' + c[0] + '" aria-pressed="' + (c[0] === (current || 'off')) + '">' +
+        '<i>' + (c[2] ? '<img alt="" src="' + src(c[2]) + '">' : '<b>\u2715</b>') + '</i><span>' + c[1] + '</span></button>';
+    }).join('');
+    el.onclick = function (e) {
+      var b = e.target.closest('.pb-prop'); if (!b) return;
+      [].forEach.call(el.querySelectorAll('.pb-prop'), function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      onPick(b.dataset.id);
+    };
+  }
+  function setPicked(el, id) { [].forEach.call(el.querySelectorAll('.pb-prop'), function (x) { var on = x.dataset.id === (id || 'off'); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); }
   // warm() loads the model ahead of the first photo
   function warm() { var c = document.createElement('canvas'); c.width = c.height = 64; return detect(c).catch(function () {}); }
-  window.PBProps = { init: init, active: active, drawLive: drawLive, applyToPhoto: applyToPhoto, warm: warm, art: art, SETS: SETS, fake: null };
+  window.PBProps = { init: init, active: active, drawLive: drawLive, applyToPhoto: applyToPhoto, warm: warm, picker: picker, setPicked: setPicked, CHOICES: CHOICES, art: art, SETS: SETS, fake: null };
 })();

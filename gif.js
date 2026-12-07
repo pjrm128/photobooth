@@ -1,37 +1,23 @@
-/* Boomerang: a short burst of frames played forward then back, saved as an animated GIF (plays on every phone).
+/* Photo flipbook: every photo of the session, one after another, saved as an animated GIF (plays on every phone).
    Shared by the desktop booth and the phone/tablet booth. ASCII only.
-   PBGif.grab(src, mirror)            one frame from the camera, cropped to the boomerang shape (4:5, 480x600)
-   PBGif.record(src, mirror, n, ms, stopped)  n frames, ms apart
-   PBGif.make(frames, { event, accent, font })  ping-pong + name bar -> 'data:image/gif;base64,...' */
+   PBGif.fromShots(shots, { aspect, filter(canvas)->canvas, event, accent, font, hold }) -> 'data:image/gif;base64,...'
+     aspect: shape of the GIF (default: the first photo's); hold: hundredths of a second per photo */
 (function () {
   'use strict';
-  var W = 480, H = 600, ASPECT = W / H;
-  function grab(src, mirror) {
-    var sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
-    var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
-    var cw = sw, ch = sw / ASPECT; if (ch > sh) { ch = sh; cw = sh * ASPECT; }
-    if (mirror) { x.translate(W, 0); x.scale(-1, 1); }
-    x.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
-    return c;
-  }
-  function record(src, mirror, n, ms, stopped) {
-    return new Promise(function (resolve, reject) {
-      var out = [], t0 = performance.now();
-      (function tick() {
-        if (stopped && stopped()) return reject(new Error('stopped'));
-        out.push(grab(src, mirror));
-        if (out.length >= n) return resolve(out);
-        setTimeout(tick, Math.max(0, t0 + out.length * ms - performance.now()));
-      })();
-    });
+  var MAX = 560;
+  function fit(src, w, h) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var sw = src.width, sh = src.height, k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k;
+    c.getContext('2d').drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h); return c;
   }
   function brand(c, o) {
-    var x = c.getContext('2d'), bh = 64;
+    if (!o.event) return;
+    var W = c.width, H = c.height, x = c.getContext('2d'), bh = Math.round(Math.min(W, H) * 0.11);
     x.fillStyle = o.accent || '#e4572e'; x.fillRect(0, H - bh, W, bh);
     x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    var size = 30; x.font = size + 'px ' + (o.font || 'sans-serif');
-    while (size > 14 && x.measureText(o.event || '').width > W - 40) { size -= 2; x.font = size + 'px ' + (o.font || 'sans-serif'); }
-    x.fillText(o.event || '', W / 2, H - bh / 2 + 1);
+    var size = Math.round(bh * 0.48); x.font = size + 'px ' + (o.font || 'sans-serif');
+    while (size > 12 && x.measureText(o.event).width > W - 32) { size -= 2; x.font = size + 'px ' + (o.font || 'sans-serif'); }
+    x.fillText(o.event, W / 2, H - bh / 2 + 1);
   }
   // ---- palette: median cut over pixels sampled from every frame
   function palette(datas) {
@@ -110,11 +96,12 @@
     for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
     return 'data:image/gif;base64,' + btoa(s);
   }
-  function make(frames, o) {
+  function fromShots(shots, o) {
     o = o || {};
-    frames.forEach(function (c) { brand(c, o); });
-    var seq = frames.concat(frames.slice(1, -1).reverse()); // forward, then back
-    return toDataUrl(encode(seq, 8));
+    var a = o.aspect || shots[0].width / shots[0].height; a = Math.max(0.6, Math.min(1.8, a));
+    var w = a >= 1 ? MAX : Math.round(MAX * a), h = a >= 1 ? Math.round(MAX / a) : MAX;
+    var frames = shots.map(function (s) { var c = fit(s, w, h); if (o.filter) c = o.filter(c) || c; if (c.width !== w) c = fit(c, w, h); brand(c, o); return c; });
+    return toDataUrl(encode(frames, o.hold || 70));
   }
-  window.PBGif = { W: W, H: H, ASPECT: ASPECT, grab: grab, record: record, make: make, encode: encode };
+  window.PBGif = { fromShots: fromShots, encode: encode };
 })();
