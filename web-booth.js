@@ -260,14 +260,55 @@ async function showResult(f, spec) {
   if (S.qr && S.uploadUrl) upload(last);
 }
 async function upload(mine) {
-  $('qr').classList.remove('hidden'); $('qrImg').innerHTML = '<p>Uploading…</p>'; $('qrText').textContent = 'Getting your QR code…';
-  let r;
-  try { r = await PBWeb.serverPost(S.uploadUrl, { key: S.uploadKey, event: S.event, folderId: folderId(), name: mine.name, data: mine.dataUrl.split(',')[1] }); }
-  catch (e) { r = { ok: false, error: 'No internet connection' }; }
+  $('qr').classList.remove('hidden');
+  // Booth-made link: the QR shows at once and keeps working offline; the photo is sent when the internet is back.
+  const code = await serverTakesCodes(S.uploadUrl) ? (mine.code = mine.code || randomCode()) : '';
+  if (code) { $('qrImg').innerHTML = qrSvg(S.uploadUrl + (S.uploadUrl.includes('?') ? '&' : '?') + 'c=' + code); $('qrText').textContent = 'Scan to get your photo'; }
+  else { $('qrImg').innerHTML = '<p>Uploading…</p>'; $('qrText').textContent = 'Getting your QR code…'; }
+  const job = { code, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: mine.name, code: code || undefined, data: mine.dataUrl.split(',')[1] } };
+  const r = await sendPhoto(job);
+  if (r.offline && code) { await queuePut(job).catch(() => {}); showQueue(); }
   if (last !== mine) return;
-  if (r && r.ok && r.url) { $('qrImg').innerHTML = qrSvg(r.url); $('qrText').textContent = 'Scan to get your photo'; }
-  else { $('qrImg').innerHTML = '<p>No QR right now</p>'; $('qrText').textContent = (r && r.error) || 'Upload failed'; }
+  if (r.ok && r.url) { if (!code) { $('qrImg').innerHTML = qrSvg(r.url); $('qrText').textContent = 'Scan to get your photo'; } }
+  else if (r.offline && code) $('qrText').textContent = 'Scan to get your photo. It will appear on that page as soon as this booth is back online.';
+  else { $('qrImg').innerHTML = '<p>No QR right now</p>'; $('qrText').textContent = r.error || 'Upload failed'; }
 }
+const OFFLINE = 'No internet right now, so no QR code this time.';
+async function sendPhoto(job) {
+  let res;
+  try { res = await fetch(job.url, { method: 'POST', body: JSON.stringify(job.body), signal: AbortSignal.timeout(60000) }); }
+  catch (e) { return { ok: false, offline: true, error: OFFLINE }; }
+  if (res.status >= 500) return { ok: false, offline: true, error: OFFLINE };
+  try { const r = await res.json(); if (r && r.codes) codeServers.add(job.url); return r || {}; }
+  catch (e) { return { ok: false, error: 'Photo server not ready (it needs its one-time Google approval, or the URL is wrong).' }; }
+}
+const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
+const codeServers = new Set(JSON.parse(localStorage.getItem('pbweb-code-servers') || '[]'));
+codeServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-code-servers', JSON.stringify([...this])); return this; })(codeServers.add);
+async function serverTakesCodes(url) {
+  if (!url) return false;
+  if (codeServers.has(url)) return true;
+  try { const r = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'caps=1', { signal: AbortSignal.timeout(4000) })).json(); if (r && r.codes) { codeServers.add(url); return true; } } catch (e) {}
+  return false;
+}
+// Photos waiting for the internet, kept in IndexedDB (store 'uploads') and sent every 30 s or when the connection returns.
+const queuePut = async (job) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('uploads', 'readwrite'); t.objectStore('uploads').put(Object.assign({ at: Date.now() }, job)); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+const queueAll = async () => { const d = await db(); return new Promise((res) => { const r = d.transaction('uploads').objectStore('uploads').getAll(); r.onsuccess = () => res((r.result || []).sort((a, b) => a.at - b.at)); r.onerror = () => res([]); }); };
+const queueDel = async (code) => { const d = await db(); return new Promise((res) => { const t = d.transaction('uploads', 'readwrite'); t.objectStore('uploads').delete(code); t.oncomplete = res; t.onerror = res; }); };
+let draining = false;
+async function drainQueue() {
+  if (draining) return; draining = true;
+  try {
+    for (const job of await queueAll()) {
+      const r = await sendPhoto(job);
+      if (r.offline) break;
+      job.tries = (job.tries || 0) + 1;
+      if (r.ok || job.tries >= 5) await queueDel(job.code); else await queuePut(job);
+    }
+  } catch (e) {} finally { draining = false; showQueue(); }
+}
+async function showQueue() { const n = (await queueAll().catch(() => [])).length, el = $('upQueue'); if (el) { el.textContent = n ? `${n} photo${n > 1 ? 's' : ''} waiting for internet. They upload by themselves; guests' QR codes already work.` : ''; } }
+setInterval(drainQueue, 30000); window.addEventListener('online', () => setTimeout(drainQueue, 2000)); setTimeout(drainQueue, 3000);
 function folderId() {
   const v = String(S.driveFolder || '').trim(); if (!v) return '';
   const m = v.match(/\/folders\/([\w-]{10,})/) || v.match(/[?&]id=([\w-]{10,})/) || v.match(/^([\w-]{10,})$/);
@@ -288,7 +329,7 @@ $('saveBtn').onclick = async () => { resetTimer(); const r = await PBWeb.saveIma
 $('printBtn').onclick = () => { resetTimer(); PBWeb.printImage(last.dataUrl, last.f.w / DPI, last.f.h / DPI); };
 
 // ---------------------------------------------------------------- photos kept on this device (IndexedDB)
-const db = () => new Promise((res, rej) => { const r = indexedDB.open('pbweb', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'name' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const db = () => new Promise((res, rej) => { const r = indexedDB.open('pbweb', 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', { keyPath: 'name' }); if (!d.objectStoreNames.contains('uploads')) d.createObjectStore('uploads', { keyPath: 'code' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 async function savedLocal(item) {
   const blob = await new Promise((r) => item.canvas.toBlob(r, 'image/jpeg', 0.92));
   const d = await db(); await new Promise((res, rej) => { const t = d.transaction('photos', 'readwrite'); t.objectStore('photos').put({ name: item.name, blob }); t.oncomplete = res; t.onerror = () => rej(t.error); });
