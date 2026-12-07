@@ -176,6 +176,25 @@ function sessionGif(f, shots, filterId, o) {
   const css = (FILTERS[filterId && filterId !== 'frame' ? filterId : f.filter] || FILTERS.none).css;
   return PBGif.fromShots(shots, Object.assign({ aspect: l ? l.w / l.h : 0, filter: (c) => (css && css !== 'none' ? PBFilter.apply(c, css) : c) }, o || {}));
 }
+// The session's photos as a short clip: an MP4 where the browser can make one, else a GIF.
+// -> Promise<{ type: 'mp4'|'gif', mime, ext, blob, dataUrl }> or null
+async function sessionClip(f, shots, filterId, o) {
+  if (!window.PBGif || !shots || shots.length < 2) return null;
+  const l = f.layers.find((x) => x.type === 'slot' && x.shot === 1);
+  const css = (FILTERS[filterId && filterId !== 'frame' ? filterId : f.filter] || FILTERS.none).css;
+  const opts = Object.assign({ aspect: l ? l.w / l.h : 0, filter: (c) => (css && css !== 'none' ? PBFilter.apply(c, css) : c) }, o || {});
+  const toUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+  if (window.PBVideo && await PBVideo.supported().catch(() => false)) {
+    try {
+      const blob = await PBVideo.fromFrames(PBGif.frames(shots, opts, 720), { hold: 0.45, minLength: 5 });
+      return { type: 'mp4', mime: 'video/mp4', ext: '.mp4', blob, dataUrl: await toUrl(blob) };
+    } catch (e) { console.warn('Video: falling back to a GIF:', e); }
+  }
+  const dataUrl = PBGif.fromShots(shots, opts);
+  const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { type: 'gif', mime: 'image/gif', ext: '.gif', blob: new Blob([bytes], { type: 'image/gif' }), dataUrl };
+}
 function filteredShot(img, css) {
   if (!css || css === 'none') return img;
   if (img instanceof HTMLVideoElement) return PBFilter.apply(img, css);
@@ -270,5 +289,5 @@ async function replaceBg(src, mask, S) {
   return c;
 }
 PBArt.fontsReady.then(() => hooks.onFonts && hooks.onFonts());
-window.PBCore = { sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
+window.PBCore = { sessionClip, sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
 })();

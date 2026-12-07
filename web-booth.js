@@ -268,19 +268,20 @@ async function showResult(f, spec) {
   if (S.keepLocal) savedLocal(last).catch(() => {});
   if (S.qr && S.uploadUrl) upload(last);
 }
-// The session's photos as a GIF, shown next to the strip (made just after the result shows, so that isn't held up).
+// The session's photos as a short video (MP4, or a GIF where the browser can't make one), shown next to the strip
+// (made just after the result shows, so that isn't held up).
 function makeGif(f, spec, mine) {
   $('gifMount').classList.add('hidden'); $('result').classList.remove('has-gif');
   if (!S.boomerang || shots.length < 2) { mine.gifReady = Promise.resolve(null); return; }
   const [font] = PBWeb.CAPTION_FONT[S.theme] || PBWeb.CAPTION_FONT.scrapbook, list = shots.slice();
   mine.gifReady = new Promise((res) => setTimeout(async () => {
     try {
-      const dataUrl = PBCore.sessionGif(f, list, spec && spec.filter, { event: fillTokens('{event}'), accent: S.accent, font });
-      const blob = await (await fetch(dataUrl)).blob();
-      mine.gif = { dataUrl, blob, name: mine.name.replace(/\.jpg$/, '.gif') };
-      if (last === mine) { $('resultGif').src = dataUrl; $('gifMount').classList.remove('hidden'); $('result').classList.add('has-gif'); }
+      const clip = await PBCore.sessionClip(f, list, spec && spec.filter, { event: fillTokens('{event}'), accent: S.accent, font });
+      if (!clip) { res(null); return; }
+      mine.gif = { type: clip.type, dataUrl: clip.dataUrl, blob: clip.blob, name: mine.name.replace(/\.jpg$/, clip.ext) };
+      if (last === mine) { PBVideo.show($('gifMount'), { type: clip.type, url: clip.dataUrl }); $('gifMount').classList.remove('hidden'); $('result').classList.add('has-gif'); }
       res(mine.gif);
-    } catch (e) { console.warn('GIF:', e); res(null); }
+    } catch (e) { console.warn('Session video:', e); res(null); }
   }, 80));
 }
 async function upload(mine) {
@@ -292,8 +293,8 @@ async function upload(mine) {
   const job = { code, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: mine.name, code: code || undefined, data: mine.dataUrl.split(',')[1] } };
   const r = await sendPhoto(job);
   if (r.offline && code) { await queuePut(job).catch(() => {}); showQueue(); }
-  if (code) mine.gifReady.then((g) => { // the GIF goes up too, linked to the photo so the guest's page shows both
-    if (!g) return;
+  if (code) mine.gifReady.then(async (g) => { // the video goes up too, linked to the photo so the guest's page shows both
+    if (!g || (g.type === 'mp4' && !await serverTakesVideos(S.uploadUrl))) return;
     const gc = randomCode(), gj = { code: gc, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: g.name, code: gc, pair: code, data: g.dataUrl.split(',')[1] } };
     return sendPhoto(gj).then((x) => { if (x.offline) return queuePut(gj).then(showQueue); });
   }).catch(() => {});
@@ -308,13 +309,22 @@ async function sendPhoto(job) {
   try { res = await fetch(job.url, { method: 'POST', body: JSON.stringify(job.body), signal: AbortSignal.timeout(60000) }); }
   catch (e) { return { ok: false, offline: true, error: OFFLINE }; }
   if (res.status >= 500) return { ok: false, offline: true, error: OFFLINE };
-  try { const r = await res.json(); if (r && r.guestLinks) codeServers.add(job.url); return r || {}; }
+  try { const r = await res.json(); if (r && r.guestLinks) codeServers.add(job.url); if (r && r.videos) videoServers.add(job.url); return r || {}; }
   catch (e) { return { ok: false, error: 'Photo server not ready (it needs its one-time Google approval, or the URL is wrong).' }; }
 }
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
 const KATAPULT_SERVER_URL = 'https://script.google.com/macros/s/AKfycbxGlbuy95DONCoT1pp3tugtV_gi_wd9I1NtX1OdGJ3KUoEH8jnLSQSxlBzDgAeSpaqS9w/exec'; // takes booth-made links (?g=)
 const codeServers = new Set([KATAPULT_SERVER_URL, ...JSON.parse(localStorage.getItem('pbweb-guest-link-servers') || '[]')]);
 codeServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-guest-link-servers', JSON.stringify([...this])); return this; })(codeServers.add);
+// Servers that store the session video as an MP4 (older ones would file it as a photo, so it isn't sent to them).
+const videoServers = new Set(JSON.parse(localStorage.getItem('pbweb-video-servers') || '[]'));
+videoServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-video-servers', JSON.stringify([...this])); return this; })(videoServers.add);
+async function serverTakesVideos(url) {
+  if (!url) return false;
+  if (videoServers.has(url)) return true;
+  try { const r = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'caps=1', { signal: AbortSignal.timeout(4000) })).json(); if (r && r.videos) { videoServers.add(url); return true; } } catch (e) {}
+  return false;
+}
 async function serverTakesCodes(url) {
   if (!url) return false;
   if (codeServers.has(url)) return true;

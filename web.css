@@ -32,7 +32,7 @@
 @media (min-aspect-ratio: 5/4) {
   #result { justify-content: center; }
   .result-wrap { flex-direction: row; justify-content: center; align-items: center; height: 100%; }
-  .result-wrap .mount img { max-width: 56vw; max-height: 80vh; }
+  .result-wrap .mount :is(img, video) { max-width: 56vw; max-height: 80vh; }
   .result-side { width: min(380px, 36vw); }
 }
 .qr-card svg { width: 150px; height: 150px; }
@@ -88,11 +88,11 @@
   #attract .frame { min-width: 84px; }
   #attract .frame canvas { max-height: 78px; max-width: 96px; }
   :is([data-theme="scrapbook"], [data-theme="retro"], [data-theme="christmas"], :root:not([data-theme])) #attract .sticker { width: 118px; height: 118px; font-size: 26px; margin: 8px 0 4px; }
-  .result-wrap .mount img { max-width: 84vw; }
+  .result-wrap .mount :is(img, video) { max-width: 84vw; }
   .result-side h1 { font-size: 30px; }
   #result { padding-top: max(18px, env(safe-area-inset-top)); }
   .result-wrap { gap: 10px; }
-  .result-wrap .mount img { max-height: 36vh; }
+  .result-wrap .mount :is(img, video) { max-height: 36vh; }
   .result-side { gap: 8px; }
   .qr-card { padding: 10px 12px; }
   .qr-card svg { width: 104px; height: 104px; }
@@ -101,7 +101,7 @@
 @media (max-aspect-ratio: 5/4) and (min-width: 700px) {
   #attract .frame canvas { max-height: 110px; max-width: 130px; }
   :is([data-theme="scrapbook"], [data-theme="retro"], [data-theme="christmas"], :root:not([data-theme])) #attract .sticker { width: 150px; height: 150px; font-size: 32px; }
-  .result-wrap .mount img { max-height: 54vh; }
+  .result-wrap .mount :is(img, video) { max-height: 54vh; }
 }
 .pill { white-space: nowrap; }
 /* result buttons, every size: two even columns, a lone save/print button gets the full row */
@@ -138,7 +138,7 @@
   .pb-check-grid { grid-template-columns: repeat(var(--lcols, 2), minmax(0, 1fr)); max-width: calc(var(--lcols, 2) * 280px); }
   .pb-check-shot canvas { max-height: 40vh; }
   /* result: strip and GIF side by side, buttons on the right */
-  #result.has-gif .result-wrap .mount img { max-width: 27vw; max-height: 78vh; }
+  #result.has-gif .result-wrap .mount :is(img, video) { max-width: 27vw; max-height: 78vh; }
   #result.has-gif .result-side { width: min(340px, 32vw); }
   #result.has-gif .result-wrap { gap: 28px; }
 }
@@ -185,13 +185,13 @@
   .qr-card svg { width: 96px; height: 96px; }
   .qr-card p { font-size: 13px; margin: 2px 0 0; }
   .result-side .btns .pill { padding: 10px 8px; font-size: 15px; }
-  .result-wrap .mount img { max-height: 82vh; }
-  #result.has-gif .result-wrap .mount img { max-height: 76vh; max-width: 25vw; }
+  .result-wrap .mount :is(img, video) { max-height: 82vh; }
+  #result.has-gif .result-wrap .mount :is(img, video) { max-height: 76vh; max-width: 25vw; }
   #result .doodle { display: none; }
 }
 /* portrait with a GIF: strip and GIF side by side above the buttons */
 @media (max-aspect-ratio: 5/4) {
-  #result.has-gif .result-wrap .mount img { max-width: 42vw; max-height: 34vh; }
+  #result.has-gif .result-wrap .mount :is(img, video) { max-width: 42vw; max-height: 34vh; }
 }
 /* tablets sideways have the height: show every frame and prop choice, no scrolling */
 @media (min-aspect-ratio: 5/4) and (min-height: 561px) {

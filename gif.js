@@ -14,7 +14,10 @@
     if (!o.event) return;
     var W = c.width, H = c.height, x = c.getContext('2d'), bh = Math.round(Math.min(W, H) * 0.11);
     x.fillStyle = o.accent || '#e4572e'; x.fillRect(0, H - bh, W, bh);
-    x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    var m = /^#?([\da-f]{6})$/i.exec(o.accent || ''), n = m ? parseInt(m[1], 16) : 0xe4572e;
+    var lin = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    var L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255); // white text unless dark reads better
+    x.fillStyle = 1.05 / (L + 0.05) >= (L + 0.05) / 0.0575 ? '#ffffff' : '#151515'; x.textAlign = 'center'; x.textBaseline = 'middle';
     var size = Math.round(bh * 0.48); x.font = size + 'px ' + (o.font || 'sans-serif');
     while (size > 12 && x.measureText(o.event).width > W - 32) { size -= 2; x.font = size + 'px ' + (o.font || 'sans-serif'); }
     x.fillText(o.event, W / 2, H - bh / 2 + 1);
@@ -96,12 +99,13 @@
     for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
     return 'data:image/gif;base64,' + btoa(s);
   }
-  function fromShots(shots, o) {
-    o = o || {};
+  // The session's photos cropped to one shape (even sizes, longest side max), filtered and branded; also used for the MP4.
+  function frames(shots, o, max) {
+    o = o || {}; max = max || MAX;
     var a = o.aspect || shots[0].width / shots[0].height; a = Math.max(0.6, Math.min(1.8, a));
-    var w = a >= 1 ? MAX : Math.round(MAX * a), h = a >= 1 ? Math.round(MAX / a) : MAX;
-    var frames = shots.map(function (s) { var c = fit(s, w, h); if (o.filter) c = o.filter(c) || c; if (c.width !== w) c = fit(c, w, h); brand(c, o); return c; });
-    return toDataUrl(encode(frames, o.hold || 70));
+    var w = (a >= 1 ? max : Math.round(max * a)) & ~1, h = (a >= 1 ? Math.round(max / a) : max) & ~1;
+    return shots.map(function (s) { var c = fit(s, w, h); if (o.filter) c = o.filter(c) || c; if (c.width !== w || c.height !== h) c = fit(c, w, h); brand(c, o); return c; });
   }
-  window.PBGif = { fromShots: fromShots, encode: encode };
+  function fromShots(shots, o) { o = o || {}; return toDataUrl(encode(frames(shots, o), o.hold || 45)); }
+  window.PBGif = { fromShots: fromShots, frames: frames, encode: encode };
 })();
