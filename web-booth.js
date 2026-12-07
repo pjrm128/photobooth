@@ -77,7 +77,7 @@ function show(name) {
   if (name === 'attract' || name === 'shoot') placeVideo(name === 'attract' ? $('previewWrap') : $('shootWrap'));
   else $('cam').classList.add('hidden');
   if (name === 'attract') guideFor(null, 1); else if (name !== 'shoot') PBGuide.hide();
-  if (name === 'attract' || name === 'shoot') PBLive.start(() => video, () => S); else PBLive.stop();
+  if (name === 'attract' || name === 'shoot') PBLive.start(() => video, () => S, { segBase: SEG_BASE, onToggle: () => persist(), anchor: () => document.querySelector('.r-screen:not(.hidden) .preview-wrap') }); else PBLive.stop();
   if (name === 'attract') { applyBranding(); renderFrames(); }
   if (name === 'setup') fillSetup();
 }
@@ -476,6 +476,6 @@ async function keepAwake() { try { if ('wakeLock' in navigator && !wake) { wake 
 document.addEventListener('pointerdown', keepAwake);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
 
-window.__web = { S: () => S, frames: () => frames, show, startSession, grabShot }; // for testing
+window.__web = { applyBranding, S: () => S, frames: () => frames, show, startSession, grabShot }; // for testing
 if (S.running) { startCamera(); show('attract'); } else { show('setup'); startCamera(); }
 })();

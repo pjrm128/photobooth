@@ -138,3 +138,18 @@ video.pb-fit, canvas.pb-fit { object-fit: contain !important; background: #111 !
   .ed-actions .pill { padding: 9px 4px; font-size: 14px; }
   .ed-actions .ed-done { font-size: 16px; }
 }
+
+/* Live background switch (live.js): over the camera on the start and shoot screens, readable on any picture */
+.pb-livebtn { position: fixed; right: 84px; top: 14px; z-index: 60; display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 10px;
+  border: 2px solid rgba(255,255,255,.85); border-radius: 999px; background: rgba(20,20,20,.72); color: #fff; font: 700 15px/1.1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pb-livebtn.hidden { display: none; }
+.pb-livebtn i { position: relative; width: 38px; height: 22px; border-radius: 11px; background: #8a8a8a; flex: none; transition: background .2s; }
+.pb-livebtn i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.pb-livebtn[data-on="true"] i { background: #22a35a; }
+.pb-livebtn[data-on="true"] i::after { transform: translateX(16px); }
+.pb-livebtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-height: 560px) { .pb-livebtn { top: 8px; padding: 6px 12px 6px 7px; font-size: 13px; } }
+
+/* Smaller accent buttons (editor, photo check, phone pages): text colour that reads on the accent at this size */
+:is(.ed-actions, .ed-panel, .pb-check-btns, .result-side, .setup-top) .pill.accent { color: var(--on-accent, #fff); }

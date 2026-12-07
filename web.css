@@ -9,7 +9,7 @@
 #camVideo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .cam-err { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--paper); color: var(--ink); padding: 14px 18px; border-radius: 12px; font-weight: 800; max-width: 80%; text-align: center; z-index: 4; }
 .shoot-wrap { position: fixed; inset: 0; background: #000; }
-.gear-btn { position: absolute; top: 18px; left: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.12); color: var(--ink); font-size: 20px; opacity: .55; z-index: 4; }
+.gear-btn { position: absolute; top: 18px; left: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(20,20,20,.72); color: #fff; font-size: 20px; opacity: .85; z-index: 4; }
 #attract { display: flex; flex-direction: column; }
 #attract .preview-wrap { flex: 1; min-height: 0; position: relative; }
 #attract .panel { z-index: 2; }
@@ -200,3 +200,6 @@
   #attract .frames { row-gap: 14px; margin: 6px 0 2px; }
   :is([data-theme="scrapbook"], [data-theme="retro"], [data-theme="christmas"], :root:not([data-theme])) #attract .sticker { width: 150px; height: 150px; font-size: 30px; margin: 10px 0 4px; }
 }
+
+/* Narrow phones: the live background switch stays on the start screen; while shooting it would cover "Photo 1 of 4" */
+@media (max-width: 600px) { body:has(#shoot:not(.hidden)) .pb-livebtn { display: none; } }

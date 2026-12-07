@@ -33,7 +33,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro h1 { font-size: 40px; margin: 0; }
 .intro p { max-width: 460px; color: var(--soft); font-weight: 600; margin: 0; }
 .err { color: #b3361b !important; }
-.sticker { width: 170px; height: 170px; border-radius: 50%; background: var(--accent); color: #fff; border: 5px dashed #fff; outline: 6px solid var(--accent); font-size: 34px; margin: 14px 0; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.sticker { width: 170px; height: 170px; border-radius: 50%; background: var(--accent); color: var(--on-accent-lg, #fff); border: 5px dashed #fff; outline: 6px solid var(--accent); font-size: 34px; margin: 14px 0; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .sticker:active { transform: scale(.96); }
 .chip { border: 2px solid var(--ink); background: transparent; border-radius: 999px; padding: 8px 14px; font-weight: 800; }
 .chip.on { background: var(--ink); color: var(--paper); }
@@ -86,7 +86,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .round { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--paper); font-size: 28px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 520px; }
 .pill { flex: 1; min-width: 120px; border: 0; border-radius: 12px; padding: 16px; font-size: 19px; font-weight: 800; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
-.pill.accent { background: var(--accent); color: #fff; }
+.pill.accent { background: var(--accent); color: var(--on-accent, #fff); }
 .pill.cream { background: var(--paper); }
 .pill.ink { background: var(--ink); color: var(--paper); }
 .pill:disabled { opacity: .6; }

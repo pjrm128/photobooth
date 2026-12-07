@@ -93,7 +93,7 @@
 [data-theme="retro"] .attract-inner h1 { text-shadow: 3px 3px 0 var(--sun1); }
 [data-theme="retro"] .doodle { background: var(--sun2); }
 [data-theme="retro"] .doodle.acc { background: var(--accent); }
-[data-theme="retro"] .sticker { border: 5px solid var(--ink); outline: 0; color: #fff8ea;
+[data-theme="retro"] .sticker { border: 5px solid var(--ink); outline: 0; color: var(--on-accent-lg, #fff8ea);
   box-shadow: 0 0 0 8px var(--sun1), 0 0 0 15px var(--sun2), 0 0 0 22px var(--accent); }
 [data-theme="retro"] :is(.pick, .frame) { border-radius: 16px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
 [data-theme="retro"] :is(.pick, .frame).on { outline: 0; box-shadow: 4px 4px 0 var(--ink), 0 0 0 6px var(--accent); }
@@ -110,7 +110,7 @@
 
 /* ======================================================= 5 · Clean Studio */
 [data-theme="minimal"] {
-  --paper: #f7f7f5; --kraft: #f7f7f5; --ink: #151515; --soft: #8a8a85; --white: #ffffff; --line: #e6e6e2;
+  --paper: #f7f7f5; --kraft: #f7f7f5; --ink: #151515; --soft: #66665f; --white: #ffffff; --line: #e6e6e2;
   --marker: "PB DM", -apple-system, "Segoe UI", sans-serif; --sans: "PB DM", -apple-system, "Segoe UI", sans-serif;
   font-family: var(--sans);
 }
@@ -143,7 +143,7 @@
 
 /* ======================================================= 6 · Christmas */
 [data-theme="christmas"] {
-  --paper: #fbf6ec; --kraft: #0f3b2c; --ink: #22301f; --soft: #6b7765; --white: #fffdf8; --line: #e8dcc6;
+  --paper: #fbf6ec; --kraft: #0f3b2c; --ink: #22301f; --soft: #55614f; --white: #fffdf8; --line: #e8dcc6;
   --xred: #c62f2f; --xgold: #d9a441; --pine: #0f3b2c; --pine2: #0a2a1f;
   --candy: repeating-linear-gradient(-45deg, #c62f2f 0 12px, #fffdf8 12px 24px);
   --snow: radial-gradient(circle, rgba(255,255,255,.85) 0 1.6px, transparent 2.2px) 0 0 / 46px 46px,
@@ -158,6 +158,7 @@
 @media (prefers-reduced-motion: reduce) { [data-theme="christmas"] .kraft { animation: none; } }
 [data-theme="christmas"] :is(.attract-panel, .panel) { margin-top: 0; border-top: 14px solid transparent; border-image: var(--candy) 14; box-shadow: 0 -6px 18px rgba(0,0,0,.18); }
 [data-theme="christmas"] .marker { font-family: var(--marker); font-weight: 600; color: var(--xred); letter-spacing: -.01em; }
+[data-theme="christmas"] .kraft { color: #fffdf8; }
 [data-theme="christmas"] .kraft .marker, [data-theme="christmas"] .review .marker { color: #fffdf8; text-shadow: 0 2px 0 var(--pine2), 0 0 18px rgba(217,164,65,.55); }
 [data-theme="christmas"] .sub { font-family: var(--marker); font-style: italic; font-weight: 500; color: var(--pine); }
 [data-theme="christmas"] .attract-inner h1, [data-theme="christmas"] .panel h1 { text-shadow: 2px 2px 0 color-mix(in srgb, var(--xgold) 60%, transparent); }
@@ -192,3 +193,6 @@
 [data-theme="christmas"] .marker { font-family: var(--marker); }
 [data-theme="christmas"] body { font-family: var(--sans); color: var(--ink); }
 [data-theme="christmas"] .ed-side .marker, [data-theme="christmas"] .ed-title { color: var(--xred); text-shadow: none; }
+
+/* Countdown numbers sit on the live camera: a dark outline keeps them readable on any face, shirt or background */
+[data-theme] :is(.countdown, .count) { -webkit-text-stroke: 14px rgba(15,15,15,.5); paint-order: stroke fill; }

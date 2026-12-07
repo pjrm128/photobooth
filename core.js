@@ -241,18 +241,21 @@ function loadSegmenter(base) {
   segReady.catch(() => { segReady = null; });
   return segReady;
 }
-async function aiMask(src, base) {
-  const seg = await loadSegmenter(base);
-  const mask = await new Promise((res) => {
-    seg.onResults((r) => {
-      const m = document.createElement('canvas'); m.width = src.width; m.height = src.height;
-      const raw = document.createElement('canvas'); raw.width = m.width; raw.height = m.height; raw.getContext('2d').drawImage(r.segmentationMask, 0, 0, m.width, m.height);
-      m.getContext('2d').drawImage(PBFilter.apply(raw, `blur(${Math.max(1, Math.round(src.width / 900))}px)`), 0, 0);
-      res(m);
-    });
+// The person mask for src, drawn at w x h. One at a time: the live preview and the photos share the model.
+let segChain = Promise.resolve();
+function segment(src, base, w, h) {
+  const run = segChain.then(() => loadSegmenter(base)).then((seg) => new Promise((res) => {
+    seg.onResults((r) => { const m = document.createElement('canvas'); m.width = w; m.height = h; m.getContext('2d').drawImage(r.segmentationMask, 0, 0, w, h); res(m); });
     seg.send({ image: src });
-  });
-  return mask;
+  }));
+  segChain = run.catch(() => {});
+  return run;
+}
+async function aiMask(src, base) {
+  const raw = await segment(src, base, src.width, src.height);
+  const m = document.createElement('canvas'); m.width = src.width; m.height = src.height;
+  m.getContext('2d').drawImage(PBFilter.apply(raw, `blur(${Math.max(1, Math.round(src.width / 900))}px)`), 0, 0);
+  return m;
 }
 async function replaceBg(src, mask, S) {
   const w = src.width, h = src.height;
@@ -267,5 +270,5 @@ async function replaceBg(src, mask, S) {
   return c;
 }
 PBArt.fontsReady.then(() => hooks.onFonts && hooks.onFonts());
-window.PBCore = { sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segLoaded: () => !!segmenter };
+window.PBCore = { sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
 })();

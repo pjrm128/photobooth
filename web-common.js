@@ -6,13 +6,14 @@
     gala: ['"PB Serif", Georgia, serif', 600], retro: ['"PB Groovy", "Cooper Black", serif', 400], minimal: ['"PB DM", Helvetica, sans-serif', 700],
     christmas: ['"PB Serif", Georgia, serif', 600],
   };
-  const THEME_ACCENTS = { scrapbook: '#e4572e', neon: '#ff3df2', gala: '#c9a24a', retro: '#c8553d', minimal: '#2f5bff', christmas: '#c62f2f' };
+  const THEME_ACCENTS = { scrapbook: '#e4572e', neon: '#ff3df2', gala: '#c9a24a', retro: '#b4472f', minimal: '#2f5bff', christmas: '#c62f2f' };
   const FILTER_CSS = { none: 'none', bw: 'grayscale(1) contrast(1.12)', warm: 'sepia(.22) saturate(1.2) brightness(1.03)',
     vintage: 'sepia(.5) contrast(.92) brightness(1.06) saturate(.9)', cool: 'saturate(.9) hue-rotate(-12deg) brightness(1.05)', vivid: 'brightness(1.06) contrast(1.08) saturate(1.3)' };
 
+  function pbAccent(c) { const st = document.documentElement.style, m = /^#?([\da-f]{6})$/i.exec(c || ''), n = m ? parseInt(m[1], 16) : 0xe4572e; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; const L = 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255), cw = 1.05 / (L + 0.05); st.setProperty('--accent', m ? '#' + m[1] : '#e4572e'); st.setProperty('--on-accent', cw >= 4.5 || cw >= (L + 0.05) / 0.0575 ? '#fff' : '#151515'); st.setProperty('--on-accent-lg', cw >= 3 ? '#fff' : '#151515'); }
   function applyTheme(theme, accent) {
     document.documentElement.dataset.theme = theme || 'scrapbook';
-    document.documentElement.style.setProperty('--accent', accent || THEME_ACCENTS[theme] || '#e4572e');
+    pbAccent(accent || THEME_ACCENTS[theme] || '#e4572e');
   }
   const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('Could not open that picture')); i.src = src; });
   const readFile = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
