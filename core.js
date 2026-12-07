@@ -198,7 +198,8 @@ function greenMask(src, tol) {
   const img = ctx.getImageData(0, 0, w, h), d = img.data;
   const m = document.createElement('canvas'); m.width = w; m.height = h;
   const mctx = m.getContext('2d'), mi = mctx.createImageData(w, h), md = mi.data;
-  const hi = Math.max(10, tol | 0), lo = hi * 0.45;
+  // tol is the "strength" slider (10-120, default 45): higher removes more green. hi = how much greener than red/blue a pixel must be to vanish fully.
+  const hi = Math.min(200, Math.max(8, 2025 / Math.max(10, tol | 0))), lo = hi * 0.45;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2], gr = g - Math.max(r, b);
     const a = gr <= lo ? 1 : gr >= hi ? 0 : 1 - (gr - lo) / (hi - lo);
