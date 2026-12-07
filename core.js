@@ -35,6 +35,9 @@ const PRESETS = {
       txt('{event}', 600, 1610, 84), txt('{date}', 600, 1715, 44, { bold: false, color: '#666666' })] }) },
   single: { label: 'Single photo (6\u00d74)', make: () => ({ name: 'Single photo', w: 1800, h: 1200, bg: '#ffffff',
     layers: [slot(50, 50, 1700, 960, 1), txt('{event}', 900, 1110, 72), txt('{date}', 1720, 1110, 40, { align: 'right', bold: false, color: '#666666' })] }) },
+  duo: { label: 'Two-photo strip (2\u00d76, 2 photos)', make: () => ({ name: 'Two-photo strip', w: 600, h: 1800, bg: '#ffffff',
+    layers: [slot(40, 40, 520, 685, 1), slot(40, 755, 520, 685, 2),
+      txt('{event}', 300, 1560, 56), txt('{date}', 300, 1650, 32, { bold: false, color: '#666666' })] }) },
   trio: { label: 'One big + two small (6\u00d74, 3 photos)', make: () => ({ name: 'Big + two', w: 1800, h: 1200, bg: '#111111',
     layers: [slot(50, 50, 1100, 1100, 1, 20), slot(1190, 50, 560, 400, 2, 20), slot(1190, 480, 560, 400, 3, 20),
       txt('{event}', 1470, 1010, 64, { color: '#ffffff' }), txt('{date}', 1470, 1100, 38, { color: '#bbbbbb', bold: false })] }) },
@@ -160,6 +163,7 @@ async function processShot(src, S, segBase) {
   if (BEAUTY[S.beauty]) c = softSkin(c, ...BEAUTY[S.beauty]);
   if (S.bgMode === 'green') c = await replaceBg(c, greenMask(c, S.greenTol), S);
   else if (S.bgMode === 'ai') { const m = await aiMask(c, segBase).catch((e) => { console.warn('AI background:', e); return null; }); if (m) c = await replaceBg(c, m, S); }
+  if (window.PBProps && PBProps.active(S)) c = await PBProps.applyToPhoto(c, S).catch((e) => { console.warn('Face props:', e); return c; });
   return c;
 }
 const filtered = (src, css) => PBFilter.apply(src, css);

@@ -4,6 +4,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const DPI = 300, SEG_BASE = 'mediapipe/';
+PBProps.init('mediapipe-face/');
 const { compose, shotsNeeded, PRESETS, FILTERS, uid } = PBCore;
 
 // ---------------------------------------------------------------- settings
@@ -12,7 +13,7 @@ const DEFAULTS = {
   camera: 'user', mirror: true, mirrorSaved: false, countdown: 3, between: 1.5, returnAfter: 20,
   reviewShots: true, customize: true, edFilters: true, edStickers: true, edCaption: true, edDraw: true, editTime: 60,
   captions: 'Best night ever!\nCheers to {event}!\nSquad goals\n{date}', builtinStickers: true, myStickers: [],
-  lookBright: 100, lookContrast: 100, lookSat: 100, beauty: 'off', bgMode: 'off', bgImage: null, bgColor: '#ffffff', greenTol: 45,
+  lookBright: 100, lookContrast: 100, lookSat: 100, beauty: 'off', bgMode: 'off', bgImage: null, bgColor: '#ffffff', greenTol: 45, livePreview: true, boomerang: true, faceProps: 'off',
   allowSave: true, allowPrint: false, qr: false, uploadUrl: '', uploadKey: '', driveFolder: '', keepLocal: false,
   room: Math.random().toString(36).slice(2, 10), running: false,
 };
@@ -21,13 +22,15 @@ let S = Object.assign({}, DEFAULTS, load('pbweb', {}));
 const newFrame = (k) => Object.assign({ id: uid(), enabled: true, filter: 'none', bgImage: null, overlay: null }, PRESETS[k].make(S.accent));
 const DESIGNS = ['film', 'confetti', 'polaroidStack', 'gala', 'neon', 'retro', 'magazine', 'comic', 'gallery', 'brand', 'xmasStrip', 'xmasCard'];
 const extraFrames = () => DESIGNS.map((k) => Object.assign(newFrame(k), { enabled: false }));
-let frames = load('pbweb-frames', null) || ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(extraFrames());
+let frames = load('pbweb-frames', null) || ['strip', 'grid', 'duo', 'single', 'polaroid'].map(newFrame).concat(extraFrames());
 const firstRun = !localStorage.getItem('pbweb-frames');
 { const up = PBCore.upgradeFrames(frames, S.accent); if (up) { frames = up; setTimeout(persist, 0); } }
 if (!firstRun && !localStorage.getItem('pbweb-designs')) { // add the built-in designs once to an existing booth, skipping any it already has
   const have = new Set(frames.map((f) => f.name)); frames = frames.concat(extraFrames().filter((f) => !have.has(f.name))); setTimeout(persist, 0);
 }
 localStorage.setItem('pbweb-designs', '1');
+if (!firstRun && !localStorage.getItem('pbweb-duo-strip') && !frames.some((f) => f.name === 'Two-photo strip')) { frames.push(newFrame('duo')); setTimeout(persist, 0); } // 2-photo frame added once
+localStorage.setItem('pbweb-duo-strip', '1');
 let currentFrameId = null;
 function persist() {
   try { localStorage.setItem('pbweb', JSON.stringify(S)); localStorage.setItem('pbweb-frames', JSON.stringify(frames)); }
@@ -72,12 +75,14 @@ function show(name) {
   if (name === 'attract' || name === 'shoot') placeVideo(name === 'attract' ? $('previewWrap') : $('shootWrap'));
   else $('cam').classList.add('hidden');
   if (name === 'attract') guideFor(null, 1); else if (name !== 'shoot') PBGuide.hide();
+  if (name === 'attract' || name === 'shoot') PBLive.start(() => video, () => S); else PBLive.stop();
   if (name === 'attract') { applyBranding(); renderFrames(); }
   if (name === 'setup') fillSetup();
 }
 function applyBranding() {
   PBWeb.applyTheme(S.theme, S.accent);
   $('title').textContent = S.welcome; $('sub').textContent = S.subtitle;
+  $('gifStart').classList.toggle('hidden', !S.boomerang);
   const css = PBCore.lookCss(S); $('cam').style.filter = css === 'none' ? '' : css;
 }
 const enabledFrames = () => frames.filter((f) => f.enabled);
@@ -224,6 +229,35 @@ async function startSession() {
   } finally { busy = false; stopNow = false; $('stopShoot').classList.add('hidden'); }
 }
 $('stopShoot').onclick = () => { stopNow = true; PBCheck.act('stop'); };
+// ---- Boomerang: 16 frames over 1.6 s, played forward and back as a GIF
+async function startBoomerang() {
+  if (busy || !S.boomerang) return;
+  if (!camReady || (!video.videoWidth && S.camera !== 'wireless')) { await startCamera(); if (!camReady) { PBWeb.toast('The camera isn’t ready yet.'); return; } }
+  busy = true; stopNow = false; show('shoot'); $('stopShoot').classList.remove('hidden');
+  PBGuide.show(() => video, PBGif.ASPECT, 'Inside the lines is the boomerang');
+  try {
+    let label = 'Boomerang! Get ready to move'; $('label').textContent = label;
+    for (let s = Math.max(1, S.countdown | 0); s > 0; s--) { $('count').textContent = s; if (rtc) rtc.send({ type: 'tick', n: s, label }); beep(s === 1 ? 880 : 660, 0.15); await wait(1000); }
+    $('count').textContent = ''; label = 'Move! Wave, jump, cheers!'; $('label').textContent = label; if (rtc) rtc.send({ type: 'tick', n: 0, label }); beep(1400, 0.08);
+    const raw = await PBGif.record(video, S.mirrorSaved, 16, 100, () => stopNow).catch((e) => { throw stopNow ? STOP : e; });
+    beep(1400, 0.08); PBGuide.hide(); $('label').textContent = 'Making your boomerang…'; await sleep(30);
+    const frames = []; for (const c of raw) frames.push(await PBCore.processShot(c, S, SEG_BASE));
+    const [font] = PBWeb.CAPTION_FONT[S.theme] || PBWeb.CAPTION_FONT.scrapbook;
+    const dataUrl = PBGif.make(frames, { event: fillTokens('{event}'), accent: S.accent, font });
+    $('stopShoot').classList.add('hidden');
+    const blob = await (await fetch(dataUrl)).blob();
+    last = { f: null, canvas: blob, dataUrl, name: `photobooth-${PBWeb.stamp()}.gif`, gif: true };
+    $('resultImg').src = dataUrl; $('status').textContent = '';
+    $('saveBtn').classList.toggle('hidden', !S.allowSave); $('printBtn').classList.add('hidden'); $('qr').classList.add('hidden');
+    show('result'); resetTimer();
+    if (S.keepLocal) savedLocal(last).catch(() => {});
+    if (S.qr && S.uploadUrl) upload(last);
+  } catch (e) {
+    $('count').textContent = ''; PBGuide.hide(); if (rtc) rtc.send({ type: 'tick', n: 0, label: '' });
+    if (e !== STOP) { console.error(e); PBWeb.toast('Something went wrong with the camera. Try again.'); }
+    show('attract');
+  } finally { busy = false; stopNow = false; $('stopShoot').classList.add('hidden'); }
+}
 const allStickers = () => (S.builtinStickers ? window.PB_STICKERS || [] : []).concat(S.myStickers || []);
 let editor = null;
 function customize(f, tools) {
@@ -323,7 +357,8 @@ function resetTimer() {
   retT = setInterval(() => { const left = total - (Date.now() - retStart); $('timerBar').style.width = Math.max(0, left / total * 100) + '%'; if (left <= 0) { clearInterval(retT); if (screen === 'result') show('attract'); } }, 100);
 }
 $('start').onclick = () => startSession();
-$('retake').onclick = () => { clearInterval(retT); startSession(); };
+$('retake').onclick = () => { clearInterval(retT); last && last.gif ? startBoomerang() : startSession(); };
+$('gifStart').onclick = () => startBoomerang();
 $('done').onclick = () => { clearInterval(retT); show('attract'); };
 $('result').addEventListener('pointerdown', resetTimer);
 $('saveBtn').onclick = async () => { resetTimer(); const r = await PBWeb.saveImage(last.canvas, last.name); if (r !== 'cancelled') $('status').textContent = r === 'shared' ? 'Shared ✓' : 'Saved ✓'; resetTimer(); };
@@ -332,14 +367,14 @@ $('printBtn').onclick = () => { resetTimer(); PBWeb.printImage(last.dataUrl, las
 // ---------------------------------------------------------------- photos kept on this device (IndexedDB)
 const db = () => new Promise((res, rej) => { const r = indexedDB.open('pbweb', 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', { keyPath: 'name' }); if (!d.objectStoreNames.contains('uploads')) d.createObjectStore('uploads', { keyPath: 'code' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 async function savedLocal(item) {
-  const blob = await new Promise((r) => item.canvas.toBlob(r, 'image/jpeg', 0.92));
+  const blob = item.canvas instanceof Blob ? item.canvas : await new Promise((r) => item.canvas.toBlob(r, 'image/jpeg', 0.92));
   const d = await db(); await new Promise((res, rej) => { const t = d.transaction('photos', 'readwrite'); t.objectStore('photos').put({ name: item.name, blob }); t.oncomplete = res; t.onerror = () => rej(t.error); });
 }
 async function allLocal() { const d = await db(); return new Promise((res) => { const r = d.transaction('photos').objectStore('photos').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }); }
 async function countLocal() { $('localCount').textContent = (await allLocal().catch(() => [])).length; }
 $('exportAll').onclick = async () => {
   const items = await allLocal(); if (!items.length) { PBWeb.toast('No photos kept on this device yet.'); return; }
-  const files = items.map((i) => new File([i.blob], i.name, { type: 'image/jpeg' }));
+  const files = items.map((i) => new File([i.blob], i.name, { type: i.blob.type || 'image/jpeg' }));
   if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); await sleep(400); }
 };
@@ -360,7 +395,7 @@ function updateUi() {
   ['lookBright', 'lookContrast', 'lookSat'].forEach((k) => { $('v-' + k).textContent = S[k] + '%'; }); $('v-greenTol').textContent = S.greenTol;
   document.querySelector('.cust-on').classList.toggle('hidden', !S.customize);
   document.querySelector('.bg-on').classList.toggle('hidden', S.bgMode === 'off');
-  document.querySelector('.green-on').classList.toggle('hidden', S.bgMode !== 'green');
+  document.querySelectorAll('.green-on').forEach((e) => e.classList.toggle('hidden', S.bgMode !== 'green'));
   document.querySelector('.qr-on').classList.toggle('hidden', !S.qr && S.camera !== 'wireless');
   $('bgThumb').classList.toggle('hidden', !S.bgImage); if (S.bgImage) $('bgThumb').src = S.bgImage;
   $('toEdit').href = 'edit.html#' + new URLSearchParams({ t: S.theme, a: S.accent.slice(1), e: S.event });
@@ -396,7 +431,7 @@ $('framesFile').onchange = async (e) => {
     persist(); renderFrameList(); PBWeb.toast(`${frames.length} frames imported ✓`);
   } catch (_) { PBWeb.toast('That isn’t a frames file from the Photobooth app.'); }
 };
-$('resetFrames').onclick = () => { frames = ['strip', 'grid', 'single', 'polaroid'].map(newFrame).concat(extraFrames()); persist(); renderFrameList(); };
+$('resetFrames').onclick = () => { frames = ['strip', 'grid', 'duo', 'single', 'polaroid'].map(newFrame).concat(extraFrames()); persist(); renderFrameList(); };
 $('camRefresh').onclick = async () => { if (!camReady) await startCamera(); fillCameraList(); };
 function renderMyStickers() {
   const box = $('myStickers'); box.innerHTML = '';

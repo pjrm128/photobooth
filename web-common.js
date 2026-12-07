@@ -35,9 +35,9 @@
     return canvas;
   }
   // Save to the device: the share sheet where there is one (phones: "Save Image"), otherwise a download.
-  async function saveImage(canvas, name) {
-    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
-    const file = new File([blob], name, { type: 'image/jpeg' });
+  async function saveImage(canvas, name) { // canvas, or a ready Blob (boomerang GIF)
+    const blob = canvas instanceof Blob ? canvas : await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
+    const file = new File([blob], name, { type: blob.type || 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
     }
