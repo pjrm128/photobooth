@@ -288,7 +288,8 @@ async function upload(mine) {
   $('qr').classList.remove('hidden');
   // Booth-made link: the QR shows at once and keeps working offline; the photo is sent when the internet is back.
   const code = await serverTakesCodes(S.uploadUrl) ? (mine.code = mine.code || randomCode()) : '';
-  if (code) { $('qrImg').innerHTML = qrSvg(S.uploadUrl + (S.uploadUrl.includes('?') ? '&' : '?') + 'g=' + code); $('qrText').textContent = 'Scan to get your photo'; }
+  const page = code && await serverHasPage(S.uploadUrl);
+  if (code) { $('qrImg').innerHTML = qrSvg(PBCore.guestLink(S.uploadUrl, 'g=' + code, page)); $('qrText').textContent = 'Scan to get your photo'; }
   else { $('qrImg').innerHTML = '<p>Uploading…</p>'; $('qrText').textContent = 'Getting your QR code…'; }
   const job = { code, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: mine.name, code: code || undefined, data: mine.dataUrl.split(',')[1] } };
   const r = await sendPhoto(job);
@@ -299,7 +300,7 @@ async function upload(mine) {
     return sendPhoto(gj).then((x) => { if (x.offline) return queuePut(gj).then(showQueue); });
   }).catch(() => {});
   if (last !== mine) return;
-  if (r.ok && r.url) { if (!code) { $('qrImg').innerHTML = qrSvg(r.url); $('qrText').textContent = 'Scan to get your photo'; } }
+  if (r.ok && r.url) { if (!code) { $('qrImg').innerHTML = qrSvg(r.id && await serverHasPage(S.uploadUrl) ? PBCore.guestLink(S.uploadUrl, 'p=' + r.id, true) : r.url); $('qrText').textContent = 'Scan to get your photo'; } }
   else if (r.offline && code) $('qrText').textContent = 'Scan to get your photo. It will appear on that page as soon as this booth is back online.';
   else { $('qrImg').innerHTML = '<p>No QR right now</p>'; $('qrText').textContent = r.error || 'Upload failed'; }
 }
@@ -309,7 +310,7 @@ async function sendPhoto(job) {
   try { res = await fetch(job.url, { method: 'POST', body: JSON.stringify(job.body), signal: AbortSignal.timeout(60000) }); }
   catch (e) { return { ok: false, offline: true, error: OFFLINE }; }
   if (res.status >= 500) return { ok: false, offline: true, error: OFFLINE };
-  try { const r = await res.json(); if (r && r.guestLinks) codeServers.add(job.url); if (r && r.videos) videoServers.add(job.url); return r || {}; }
+  try { const r = await res.json(); if (r && r.guestLinks) codeServers.add(job.url); if (r && r.videos) videoServers.add(job.url); if (r && r.guestPage) pageServers.add(job.url); return r || {}; }
   catch (e) { return { ok: false, error: 'Photo server not ready (it needs its one-time Google approval, or the URL is wrong).' }; }
 }
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
@@ -323,6 +324,15 @@ async function serverTakesVideos(url) {
   if (!url) return false;
   if (videoServers.has(url)) return true;
   try { const r = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'caps=1', { signal: AbortSignal.timeout(4000) })).json(); if (r && r.videos) { videoServers.add(url); return true; } } catch (e) {}
+  return false;
+}
+// Servers that serve the guest page's data (p.html); the Katapult one does.
+const pageServers = new Set([PBCore.KATAPULT_URL, ...JSON.parse(localStorage.getItem('pbweb-page-servers') || '[]')]);
+pageServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-page-servers', JSON.stringify([...this])); return this; })(pageServers.add);
+async function serverHasPage(url) {
+  if (!url) return false;
+  if (pageServers.has(url)) return true;
+  try { const r = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'caps=1', { signal: AbortSignal.timeout(4000) })).json(); if (r && r.guestPage) { pageServers.add(url); return true; } } catch (e) {}
   return false;
 }
 async function serverTakesCodes(url) {

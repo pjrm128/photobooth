@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Your photobooth photo</title>
+<!-- The guest's photo page and the event gallery (QR codes point here, as p.html).
+     The photos stay on the booth's Google server; this page asks it for them, so it never shows
+     Google's "Sorry, unable to open the file" page (phones signed into several Google accounts get that).
+     p.html?g=<code> | ?p=<file id> | ?gallery=<folder id>[&show=1]; &s=<Apps Script deployment id> for a booth's own server. -->
+<style>
+  @font-face { font-family: "PB Marker"; src: url(fonts/marker.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "PB Sans"; src: url(fonts/nunito-600.woff2) format("woff2"); font-weight: 600; }
+  @font-face { font-family: "PB Sans"; src: url(fonts/nunito-800.woff2) format("woff2"); font-weight: 800; }
+  :root { --accent: #c4451f; --paper: #f6efe2; --ink: #2b2620; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #c9a57b radial-gradient(rgba(90,60,30,.13) 1px, transparent 1.2px) 0 0 / 7px 7px; color: var(--ink); font: 600 16px/1.45 "PB Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; text-align: center; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 28px 18px 44px; }
+  h1 { font: 400 34px/1.05 "PB Marker", "Marker Felt", cursive; margin: 0 0 6px; }
+  h2 { font: 400 24px/1.1 "PB Marker", "Marker Felt", cursive; margin: 30px 0 10px; }
+  .event { color: #4a3826; font-weight: 800; margin: 0 0 22px; }
+  .mount { position: relative; display: inline-block; background: #fffdf8; padding: 10px 10px 14px; box-shadow: 0 10px 28px rgba(0,0,0,.28); transform: rotate(-1.2deg); }
+  .mount.alt { transform: rotate(1.2deg); }
+  .mount::before { content: ""; position: absolute; top: -12px; left: 50%; width: 96px; height: 24px; margin-left: -48px; transform: rotate(2deg); background: rgba(246,239,226,.85) repeating-linear-gradient(45deg, rgba(228,87,46,.28) 0 6px, transparent 6px 12px); }
+  .mount img, .mount video { display: block; max-width: 100%; max-height: 62vh; height: auto; -webkit-touch-callout: default; }
+  .mount video { background: #000; }
+  .tip { color: #3d2f20; font-size: 15px; margin: 22px 0 14px; }
+  .btns { display: flex; flex-direction: column; gap: 10px; max-width: 340px; margin: 0 auto; }
+  .btn { display: block; border: 0; cursor: pointer; text-decoration: none; font: inherit; font-weight: 800; padding: 15px 20px; border-radius: 14px; font-size: 18px; box-shadow: 0 3px 8px rgba(0,0,0,.18); }
+  .btn.main { background: var(--accent); color: #fff; }
+  .btn.alt { background: var(--paper); color: var(--ink); }
+  .foot { margin-top: 26px; font-size: 13px; color: #3d2f20; }
+  .card { background: var(--paper); border-radius: 14px; padding: 24px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  .spin { width: 34px; height: 34px; margin: 18px auto 0; border: 4px solid rgba(43,38,32,.2); border-top-color: var(--accent); border-radius: 50%; animation: s 1s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 18px; }
+  .gal a { display: block; background: #fffdf8; padding: 6px 6px 8px; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
+  .gal a:nth-child(3n) { transform: rotate(1deg); } .gal a:nth-child(3n+1) { transform: rotate(-1deg); }
+  .gal img { width: 100%; display: block; background: #eee; aspect-ratio: 2 / 3; object-fit: cover; }
+  body.wide .wrap { max-width: 1100px; }
+  body.show { background: #15110d; color: #f6efe2; overflow: hidden; }
+  .stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .stage img { position: absolute; max-width: 92vw; max-height: 86vh; background: #fffdf8; padding: 1vh; box-shadow: 0 2vh 6vh rgba(0,0,0,.6); opacity: 0; transition: opacity 1s ease; }
+  .stage img.on { opacity: 1; }
+  .cap { position: fixed; left: 0; right: 0; bottom: 2vh; text-align: center; font: 400 4vh "PB Marker", cursive; text-shadow: 0 .3vh 1vh #000; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card"><h1>Just a sec&hellip;</h1><p class="tip">Getting your photo.</p><div class="spin"></div></div></div>
+<script>
+(function () {
+  'use strict';
+  var KATAPULT = 'AKfycbxGlbuy95DONCoT1pp3tugtV_gi_wd9I1NtX1OdGJ3KUoEH8jnLSQSxlBzDgAeSpaqS9w';
+  var q = new URLSearchParams(location.search), app = document.getElementById('app');
+  var sid = /^[\w-]{20,120}$/.test(q.get('s') || '') ? q.get('s') : KATAPULT;
+  var SERVER = 'https://script.google.com/macros/s/' + sid + '/exec';
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var self = function (params) { var u = new URLSearchParams(params); if (sid !== KATAPULT) u.set('s', sid); return 'p.html?' + u.toString(); };
+  function ask(params) {
+    return fetch(SERVER + '?json=1&' + new URLSearchParams(params).toString(), { credentials: 'omit', cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function blobOf(b64, mime) { var bin = atob(b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: mime }); }
+  function card(title, text, spin) { app.innerHTML = '<div class="card"><h1>' + esc(title) + '</h1><p class="tip" id="note">' + esc(text) + '</p>' + (spin ? '<div class="spin"></div>' : '') + '</div>'; }
+  // Save: the phone's share sheet (Save Image / Save Video) where it has one, else a normal download.
+  function saver(btn, blob, name) {
+    btn.onclick = function () {
+      var file = typeof File === 'function' ? new File([blob], name, { type: blob.type }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    };
+  }
+  function showPhoto(r) {
+    document.title = r.title || 'Your photobooth photo';
+    var photo = blobOf(r.data, r.mime), clip = r.clip ? blobOf(r.clip.data, r.clip.mime) : null, isVid = clip && /^video\//.test(r.clip.mime);
+    var h = '<h1>Here\'s your photo!</h1><p class="event">' + esc(r.title) + '</p>' +
+      '<div class="mount"><img id="ph" alt="Your photobooth photo"></div>' +
+      '<p class="tip">Press and hold the photo to save it, or:</p><div class="btns"><button class="btn main" id="savePh">Save the photo</button>' +
+      (r.decorate ? '<a class="btn alt" href="' + esc(r.decorate) + '">Decorate it &#10024; stickers, captions, doodles</a>' : '') + '</div>';
+    if (clip) h += '<h2>&hellip;and all your photos as a ' + (isVid ? 'video' : 'GIF') + '</h2><div class="mount alt">' +
+      (isVid ? '<video id="cl" autoplay loop muted playsinline controls aria-label="Your photos as a video"></video>' : '<img id="cl" alt="Your photos as a moving GIF">') +
+      '</div><div class="btns" style="margin-top:18px"><button class="btn main" id="saveCl">Save the ' + (isVid ? 'video' : 'GIF') + '</button></div>';
+    h += '<p class="foot">Thanks for stopping by the photobooth!</p>';
+    app.innerHTML = h;
+    document.getElementById('ph').src = URL.createObjectURL(photo);
+    saver(document.getElementById('savePh'), photo, r.name || 'photobooth.jpg');
+    if (clip) { var el = document.getElementById('cl'); el.src = URL.createObjectURL(clip); if (isVid) { var p = el.play(); if (p && p.catch) p.catch(function () {}); } saver(document.getElementById('saveCl'), clip, r.clip.name || (isVid ? 'photobooth.mp4' : 'photobooth.gif')); }
+  }
+  function photoPage(params) {
+    var tries = 0, waited = false;
+    (function check() {
+      tries++;
+      ask(params).then(function (r) {
+        if (r && r.ok && r.data) return showPhoto(r);
+        if (r && r.waiting) {
+          if (!waited) { waited = true; card('Your photo is on its way!', 'The booth is still sending it. Keep this page open and it will show up here, or open this link again later.', true); }
+          else if (tries > 3) document.getElementById('note').textContent = 'Still waiting for the booth. You can close this and open the link again later.';
+          return setTimeout(check, tries < 24 ? 5000 : 30000);
+        }
+        card('Photo not found', 'This link may be wrong or the photo was removed. Ask the photobooth team for help.');
+      }).catch(function () {
+        if (tries < 4) return setTimeout(check, 3000);
+        card('Can\'t reach the photos right now', 'Check your internet connection and open this link again in a minute.');
+      });
+    })();
+  }
+  function galleryPage(folder, show) {
+    var seen = {}, list = [], i = -1, front, back, timer;
+    var thumb = function (id, w) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w; };
+    document.body.className = show ? 'show' : 'wide';
+    if (show) { app.innerHTML = '<div class="stage"><img id="a" alt=""><img id="b" alt=""></div><div class="cap" id="cap"></div>'; front = document.getElementById('a'); back = document.getElementById('b'); }
+    else app.innerHTML = '<h1>All the photos</h1><p class="event" id="ttl"></p><p class="tip" id="galNote">Loading&hellip;</p><div class="gal" id="gal"></div><p class="foot">Tap a photo to open and save it. New photos appear here by themselves.</p>';
+    function step() {
+      clearTimeout(timer); if (!list.length) { timer = setTimeout(step, 5000); return; }
+      i = (i + 1) % list.length;
+      back.onload = function () { back.className = 'on'; front.className = ''; var t = front; front = back; back = t; };
+      back.src = thumb(list[i].id, 1600);
+      timer = setTimeout(step, i === 0 ? 9000 : 6000);
+    }
+    function grid(items) {
+      var g = document.getElementById('gal');
+      document.getElementById('galNote').textContent = items.length ? items.length + ' photo' + (items.length > 1 ? 's' : '') : 'No photos yet. Check back soon!';
+      items.slice().reverse().forEach(function (p) {
+        if (seen[p.id]) return; seen[p.id] = 1;
+        var a = document.createElement('a'); a.href = self({ p: p.id });
+        var im = document.createElement('img'); im.loading = 'lazy'; im.alt = 'Photobooth photo'; im.referrerPolicy = 'no-referrer'; im.src = thumb(p.id, 500);
+        a.appendChild(im); g.insertBefore(a, g.firstChild);
+      });
+    }
+    (function load() {
+      ask({ gallery: folder }).then(function (r) {
+        if (!r || !r.ok) { if (!show) card('Gallery not found', 'This link may be wrong. Ask the photobooth team for help.'); return; }
+        document.title = r.title || 'Photobooth';
+        var t = document.getElementById(show ? 'cap' : 'ttl'); if (t) t.textContent = r.title || '';
+        var items = r.items || [];
+        if (show) { var fresh = items.length && list.length && items[0].id !== list[0].id; list = items; if (fresh || i < 0) { i = -1; step(); } }
+        else grid(items);
+        setTimeout(load, 20000);
+      }).catch(function () { setTimeout(load, 30000); });
+    })();
+  }
+  if (/^[\w-]{20,}$/.test(q.get('gallery') || '')) galleryPage(q.get('gallery'), q.get('show') === '1');
+  else if (/^[A-Za-z0-9]{10,32}$/.test(q.get('g') || '')) photoPage({ g: q.get('g') });
+  else if (/^[\w-]{20,}$/.test(q.get('p') || '')) photoPage({ p: q.get('p') });
+  else card('Photo not found', 'This link is incomplete. Scan the QR code at the photobooth again.');
+})();
+</script>
+</body>
+</html>

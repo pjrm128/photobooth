@@ -170,6 +170,15 @@ const filtered = (src, css) => PBFilter.apply(src, css);
 // Filtered copies of each shot, kept so switching filters back and forth in the editor stays quick.
 const shotCache = new WeakMap();
 // The session's photos as a GIF flipbook, shaped like the frame's first photo spot and with the same colour filter.
+// Guest links. Servers that say guestPage get links to the web booth's p.html, which fetches the photo from the
+// server: Google's own page fails ("Sorry, unable to open the file") on phones signed into several Google accounts.
+const GUEST_PAGE = 'https://pjrm128.github.io/photobooth/p.html';
+const KATAPULT_URL = 'https://script.google.com/macros/s/AKfycbxGlbuy95DONCoT1pp3tugtV_gi_wd9I1NtX1OdGJ3KUoEH8jnLSQSxlBzDgAeSpaqS9w/exec';
+function guestLink(server, query, page) {
+  const m = /\/macros\/s\/([\w-]+)\/exec/.exec(server || '');
+  if (!page || !m) return server + (server.includes('?') ? '&' : '?') + query;
+  return GUEST_PAGE + '?' + (m[1] === KATAPULT_URL.split('/')[5] ? '' : 's=' + m[1] + '&') + query;
+}
 function sessionGif(f, shots, filterId, o) {
   if (!window.PBGif || !shots || shots.length < 2) return null;
   const l = f.layers.find((x) => x.type === 'slot' && x.shot === 1);
@@ -289,5 +298,5 @@ async function replaceBg(src, mask, S) {
   return c;
 }
 PBArt.fontsReady.then(() => hooks.onFonts && hooks.onFonts());
-window.PBCore = { sessionClip, sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
+window.PBCore = { guestLink, KATAPULT_URL, sessionClip, sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
 })();
