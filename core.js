@@ -179,6 +179,15 @@ function guestLink(server, query, page) {
   if (!page || !m) return server + (server.includes('?') ? '&' : '?') + query;
   return GUEST_PAGE + '?' + (m[1] === KATAPULT_URL.split('/')[5] ? '' : 's=' + m[1] + '&') + query;
 }
+// Each photo of the session for the guest's page: JPEG base64, at most 1600 px on the long side.
+function guestShots(shots) {
+  return (shots || []).filter(Boolean).map((s) => {
+    const w = s.width || s.videoWidth, h = s.height || s.videoHeight, k = Math.min(1, 1600 / Math.max(w, h));
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(s, 0, 0, c.width, c.height);
+    const d = c.toDataURL('image/jpeg', 0.9); return d.slice(d.indexOf(',') + 1);
+  });
+}
 function sessionGif(f, shots, filterId, o) {
   if (!window.PBGif || !shots || shots.length < 2) return null;
   const l = f.layers.find((x) => x.type === 'slot' && x.shot === 1);
@@ -298,5 +307,5 @@ async function replaceBg(src, mask, S) {
   return c;
 }
 PBArt.fontsReady.then(() => hooks.onFonts && hooks.onFonts());
-window.PBCore = { guestLink, KATAPULT_URL, sessionClip, sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
+window.PBCore = { guestShots, guestLink, KATAPULT_URL, sessionClip, sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
 })();

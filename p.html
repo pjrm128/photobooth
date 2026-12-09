@@ -34,6 +34,12 @@
   .card { background: var(--paper); border-radius: 14px; padding: 24px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
   .spin { width: 34px; height: 34px; margin: 18px auto 0; border: 4px solid rgba(43,38,32,.2); border-top-color: var(--accent); border-radius: 50%; animation: s 1s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
+  .shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 6px 0 18px; }
+  .shot { background: #fffdf8; padding: 7px 7px 10px; box-shadow: 0 5px 14px rgba(0,0,0,.22); display: flex; flex-direction: column; gap: 8px; }
+  .shot:nth-child(odd) { transform: rotate(-1deg); } .shot:nth-child(even) { transform: rotate(1deg); }
+  .shot img { width: 100%; display: block; background: #e9e1d2; aspect-ratio: 4 / 3; object-fit: cover; -webkit-touch-callout: default; }
+  .shot img.ready { aspect-ratio: auto; object-fit: contain; }
+  .shot .btn { padding: 9px 10px; font-size: 15px; border-radius: 10px; }
   .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 18px; }
   .gal a { display: block; background: #fffdf8; padding: 6px 6px 8px; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
   .gal a:nth-child(3n) { transform: rotate(1deg); } .gal a:nth-child(3n+1) { transform: rotate(-1deg); }
@@ -63,13 +69,32 @@
   function blobOf(b64, mime) { var bin = atob(b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: mime }); }
   function card(title, text, spin) { app.innerHTML = '<div class="card"><h1>' + esc(title) + '</h1><p class="tip" id="note">' + esc(text) + '</p>' + (spin ? '<div class="spin"></div>' : '') + '</div>'; }
   // Save: the phone's share sheet (Save Image / Save Video) where it has one, else a normal download.
-  function saver(btn, blob, name) {
-    btn.onclick = function () {
-      var file = typeof File === 'function' ? new File([blob], name, { type: blob.type }) : null;
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-    };
+  function saveFiles(list) { // list: [{ blob, name }]
+    var files = typeof File === 'function' ? list.map(function (x) { return new File([x.blob], x.name, { type: x.blob.type }); }) : null;
+    if (files && navigator.canShare && navigator.canShare({ files: files })) { navigator.share({ files: files }).catch(function () {}); return; }
+    list.forEach(function (x, i) {
+      setTimeout(function () {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(x.blob); a.download = x.name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+      }, i * 400);
+    });
+  }
+  function saver(btn, blob, name) { btn.onclick = function () { saveFiles([{ blob: blob, name: name }]); }; }
+  // Each photo on its own: fetched one by one after the page is up (the strip and video come first).
+  function showShots(ids, base) {
+    var box = document.getElementById('shots'), got = [];
+    ids.forEach(function (id, i) {
+      var d = document.createElement('div'); d.className = 'shot';
+      d.innerHTML = '<img alt="Photo ' + (i + 1) + '"><button class="btn alt" disabled>Save photo ' + (i + 1) + '</button>';
+      box.appendChild(d);
+      fetch(SERVER + '?d=' + encodeURIComponent(id), { credentials: 'omit', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+        if (!r || !r.ok) throw new Error('missing');
+        var b = blobOf(r.data, 'image/jpeg'), name = base + '-photo' + (i + 1) + '.jpg', im = d.querySelector('img'), btn = d.querySelector('button');
+        im.src = URL.createObjectURL(b); im.className = 'ready'; btn.disabled = false; saver(btn, b, name);
+        got[i] = { blob: b, name: name };
+        var all = document.getElementById('saveAll'); if (all) { all.disabled = got.filter(Boolean).length < ids.length; all.onclick = function () { saveFiles(got.filter(Boolean)); }; }
+      }).catch(function () { d.remove(); });
+    });
   }
   function showPhoto(r) {
     document.title = r.title || 'Your photobooth photo';
@@ -81,10 +106,12 @@
     if (clip) h += '<h2>&hellip;and all your photos as a ' + (isVid ? 'video' : 'GIF') + '</h2><div class="mount alt">' +
       (isVid ? '<video id="cl" autoplay loop muted playsinline controls aria-label="Your photos as a video"></video>' : '<img id="cl" alt="Your photos as a moving GIF">') +
       '</div><div class="btns" style="margin-top:18px"><button class="btn main" id="saveCl">Save the ' + (isVid ? 'video' : 'GIF') + '</button></div>';
+    if (r.shots && r.shots.length) h += '<h2>Each photo on its own</h2><div class="shots" id="shots"></div><div class="btns"><button class="btn main" id="saveAll" disabled>Save all ' + r.shots.length + ' photos</button></div>';
     h += '<p class="foot">Thanks for stopping by the photobooth!</p>';
     app.innerHTML = h;
     document.getElementById('ph').src = URL.createObjectURL(photo);
     saver(document.getElementById('savePh'), photo, r.name || 'photobooth.jpg');
+    if (r.shots && r.shots.length) showShots(r.shots, String(r.name || 'photobooth.jpg').replace(/\.\w+$/, ''));
     if (clip) { var el = document.getElementById('cl'); el.src = URL.createObjectURL(clip); if (isVid) { var p = el.play(); if (p && p.catch) p.catch(function () {}); } saver(document.getElementById('saveCl'), clip, r.clip.name || (isVid ? 'photobooth.mp4' : 'photobooth.gif')); }
   }
   function photoPage(params) {

@@ -13,7 +13,7 @@ const DEFAULTS = {
   camera: 'user', mirror: true, mirrorSaved: false, countdown: 3, between: 1.5, returnAfter: 20,
   reviewShots: true, customize: true, edFilters: true, edStickers: true, edCaption: true, edDraw: true, editTime: 60,
   captions: 'Best night ever!\nCheers to {event}!\nSquad goals\n{date}', builtinStickers: true, myStickers: [],
-  lookBright: 100, lookContrast: 100, lookSat: 100, beauty: 'off', bgMode: 'off', bgImage: null, bgColor: '#ffffff', greenTol: 45, livePreview: true, boomerang: true, faceProps: 'off', propsPick: true,
+  lookBright: 100, lookContrast: 100, lookSat: 100, beauty: 'off', bgMode: 'off', bgImage: null, bgColor: '#ffffff', greenTol: 45, livePreview: true, boomerang: true, guestShots: true, faceProps: 'off', propsPick: true,
   allowSave: true, allowPrint: false, qr: false, uploadUrl: '', uploadKey: '', driveFolder: '', keepLocal: false,
   room: Math.random().toString(36).slice(2, 10), running: false,
 };
@@ -258,7 +258,7 @@ async function showResult(f, spec) {
   const c = compose(f, shots, 1, { filter: spec && spec.filter });
   if (spec) await PBWeb.drawSpec(c, spec, allStickers(), S.theme, S.accent);
   const dataUrl = c.toDataURL('image/jpeg', 0.92);
-  last = { f, canvas: c, dataUrl, name: `photobooth-${PBWeb.stamp()}.jpg` };
+  last = { f, canvas: c, dataUrl, name: `photobooth-${PBWeb.stamp()}.jpg`, shots };
   $('resultImg').src = dataUrl; $('status').textContent = '';
   $('saveBtn').classList.toggle('hidden', !S.allowSave);
   $('printBtn').classList.toggle('hidden', !S.allowPrint);
@@ -299,6 +299,11 @@ async function upload(mine) {
     const gc = randomCode(), gj = { code: gc, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: g.name, code: gc, pair: code, data: g.dataUrl.split(',')[1] } };
     return sendPhoto(gj).then((x) => { if (x.offline) return queuePut(gj).then(showQueue); });
   }).catch(() => {});
+  // each photo on its own goes up too, linked to the photo, so the guest's page offers them
+  if (code && S.guestShots && mine.shots && mine.shots.length > 1 && await serverTakesShots(S.uploadUrl)) {
+    const sc = randomCode(), sj = { code: sc, url: S.uploadUrl, body: { key: S.uploadKey, event: S.event, folderId: folderId(), name: mine.name, code: sc, pair: code, shots: PBCore.guestShots(mine.shots) } };
+    sendPhoto(sj).then((x) => { if (x.offline) return queuePut(sj).then(showQueue); }).catch(() => {});
+  }
   if (last !== mine) return;
   if (r.ok && r.url) { if (!code) { $('qrImg').innerHTML = qrSvg(r.id && await serverHasPage(S.uploadUrl) ? PBCore.guestLink(S.uploadUrl, 'p=' + r.id, true) : r.url); $('qrText').textContent = 'Scan to get your photo'; } }
   else if (r.offline && code) $('qrText').textContent = 'Scan to get your photo. It will appear on that page as soon as this booth is back online.';
@@ -310,7 +315,7 @@ async function sendPhoto(job) {
   try { res = await fetch(job.url, { method: 'POST', body: JSON.stringify(job.body), signal: AbortSignal.timeout(60000) }); }
   catch (e) { return { ok: false, offline: true, error: OFFLINE }; }
   if (res.status >= 500) return { ok: false, offline: true, error: OFFLINE };
-  try { const r = await res.json(); if (r && r.guestLinks) codeServers.add(job.url); if (r && r.videos) videoServers.add(job.url); if (r && r.guestPage) pageServers.add(job.url); return r || {}; }
+  try { const r = await res.json(); if (r && r.guestLinks) codeServers.add(job.url); if (r && r.videos) videoServers.add(job.url); if (r && r.guestPage) pageServers.add(job.url); if (r && r.shots) shotServers.add(job.url); return r || {}; }
   catch (e) { return { ok: false, error: 'Photo server not ready (it needs its one-time Google approval, or the URL is wrong).' }; }
 }
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
@@ -329,6 +334,15 @@ async function serverTakesVideos(url) {
 // Servers that serve the guest page's data (p.html); the Katapult one does.
 const pageServers = new Set([PBCore.KATAPULT_URL, ...JSON.parse(localStorage.getItem('pbweb-page-servers') || '[]')]);
 pageServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-page-servers', JSON.stringify([...this])); return this; })(pageServers.add);
+// Servers that keep each photo of a session for the guest's page.
+const shotServers = new Set([PBCore.KATAPULT_URL, ...JSON.parse(localStorage.getItem('pbweb-shot-servers') || '[]')]);
+shotServers.add = ((add) => function (u) { add.call(this, u); localStorage.setItem('pbweb-shot-servers', JSON.stringify([...this])); return this; })(shotServers.add);
+async function serverTakesShots(url) {
+  if (!url) return false;
+  if (shotServers.has(url)) return true;
+  try { const r = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'caps=1', { signal: AbortSignal.timeout(4000) })).json(); if (r && r.shots) { shotServers.add(url); return true; } } catch (e) {}
+  return false;
+}
 async function serverHasPage(url) {
   if (!url) return false;
   if (pageServers.has(url)) return true;
