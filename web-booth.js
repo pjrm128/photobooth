@@ -71,7 +71,7 @@ PBCore.hooks.getImg = getImg; PBCore.hooks.fillTokens = fillTokens; PBCore.hooks
 const SCREENS = ['setup', 'attract', 'shoot', 'edit', 'result'];
 let screen = 'setup';
 // tells the camera phone whether to offer its "Take photos" button (only on the start screen)
-function camIdle() { if (rtc) rtc.send({ type: 'idle', on: screen === 'attract' && !busy }); }
+function camIdle() { if (rtc) rtc.send({ type: 'idle', on: screen === 'attract' && !busy, shooting: screen === 'shoot' && busy }); }
 function show(name) {
   if (name === 'attract' && screen === 'result') S.faceProps = 'off'; // the next guests start without props
   screen = name;
@@ -132,7 +132,7 @@ function startWireless() {
   if (!S.uploadUrl || !S.uploadKey) { camError('“Another phone” needs the photo server (setup → After the photo). Using this device’s camera for now.'); return; }
   if (rtc) return;
   rtc = PBRtc.host({ url: S.uploadUrl, key: S.uploadKey, room: S.room,
-    onMessage: (m) => { if (m.type === 'start' && screen === 'attract' && !busy) startSession(); },
+    onMessage: (m) => { if (m.type === 'start' && screen === 'attract' && !busy) startSession(); else if (m.type === 'stop' && screen === 'shoot' && busy) { stopNow = true; PBCheck.act('stop'); } },
     onStream: (st) => { stream = st; video.srcObject = st; video.play().catch(() => {}); camReady = true; camError(''); },
     onState: (t) => {
       const msg = { waiting: 'Waiting for the camera phone…', connecting: 'Connecting…', connected: 'Camera phone connected ✓', lost: 'Camera phone disconnected. Reopen the camera page on it.' }[t] || (t.indexOf('error:') === 0 ? 'Photo server: ' + t.slice(6) : t);

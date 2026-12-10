@@ -26,6 +26,7 @@
   <button id="camFlip" class="chip">Switch camera</button>
   <span id="camState">Connecting to the booth…</span>
 </div>
+<button id="camStop" class="chip cam-stop hidden">■ Stop</button>
 <button id="camShoot" class="sticker marker cam-shoot hidden">Take photos</button>
 <div id="camCount" class="count marker"></div>
 <div id="camLabel" class="label hidden"></div>
@@ -64,16 +65,17 @@
         c.getContext('2d').drawImage(video, 0, 0); c.toBlob(res, 'image/jpeg', 0.92);
       }),
       onMessage: (m) => {
-        if (m.type === 'idle') $('camShoot').classList.toggle('hidden', !m.on);
+        if (m.type === 'idle') { $('camShoot').classList.toggle('hidden', !m.on); $('camStop').classList.toggle('hidden', !m.shooting); }
         if (m.type === 'tick') { $('camCount').textContent = m.n > 0 ? m.n : ''; $('camLabel').textContent = m.label || ''; $('camLabel').classList.toggle('hidden', !m.label); }
         if (m.type === 'flash') { const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
       },
-      onState: (t) => { if (t !== 'connected') $('camShoot').classList.add('hidden'); $('camState').textContent = { calling: 'Calling the booth…', connected: 'Connected to the booth ✓', lost: 'Lost the booth, reconnecting…', 'no-booth': 'Booth not answering. Is its camera set to “Another phone”?' }[t] || (t.indexOf('error:') === 0 ? 'Problem: ' + t.slice(6) : t); },
+      onState: (t) => { if (t !== 'connected') { $('camShoot').classList.add('hidden'); $('camStop').classList.add('hidden'); } $('camState').textContent = { calling: 'Calling the booth…', connected: 'Connected to the booth ✓', lost: 'Lost the booth, reconnecting…', 'no-booth': 'Booth not answering. Is its camera set to “Another phone”?' }[t] || (t.indexOf('error:') === 0 ? 'Problem: ' + t.slice(6) : t); },
     }));
   }
   $('camStart').onclick = start;
   // the guest can start the photos from this phone (the booth shows the button only while it is on its start screen)
   $('camShoot').onclick = () => { if (link) { link.send({ type: 'start' }); $('camShoot').classList.add('hidden'); } };
+  $('camStop').onclick = () => { if (link) { link.send({ type: 'stop' }); $('camStop').classList.add('hidden'); } };
   $('camFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; localStorage.setItem('pb-facing', facing); start(); };
   document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && stream) { try { wake = await navigator.wakeLock.request('screen'); } catch (_) {} } });
 })();
