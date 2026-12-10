@@ -113,7 +113,7 @@
       if (!stopped) { state('no-booth'); setTimeout(call, 3000); }
     }
     call().catch((e) => state('error:' + (e.message || e)));
-    return { stop: () => { stopped = true; if (pc) pc.close(); } };
+    return { stop: () => { stopped = true; if (pc) pc.close(); }, send: (m) => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(m)); } };
   }
   window.PBRtc = { host, join };
 })();

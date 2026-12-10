@@ -70,10 +70,13 @@ PBCore.hooks.getImg = getImg; PBCore.hooks.fillTokens = fillTokens; PBCore.hooks
 // ---------------------------------------------------------------- screens
 const SCREENS = ['setup', 'attract', 'shoot', 'edit', 'result'];
 let screen = 'setup';
+// tells the camera phone whether to offer its "Take photos" button (only on the start screen)
+function camIdle() { if (rtc) rtc.send({ type: 'idle', on: screen === 'attract' && !busy }); }
 function show(name) {
   if (name === 'attract' && screen === 'result') S.faceProps = 'off'; // the next guests start without props
   screen = name;
   SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== name));
+  setTimeout(camIdle, 0);
   if (name === 'attract' || name === 'shoot') placeVideo(name === 'attract' ? $('previewWrap') : $('shootWrap'));
   else $('cam').classList.add('hidden');
   if (name === 'attract') guideFor(null, 1); else if (name !== 'shoot') PBGuide.hide();
@@ -129,11 +132,13 @@ function startWireless() {
   if (!S.uploadUrl || !S.uploadKey) { camError('“Another phone” needs the photo server (setup → After the photo). Using this device’s camera for now.'); return; }
   if (rtc) return;
   rtc = PBRtc.host({ url: S.uploadUrl, key: S.uploadKey, room: S.room,
+    onMessage: (m) => { if (m.type === 'start' && screen === 'attract' && !busy) startSession(); },
     onStream: (st) => { stream = st; video.srcObject = st; video.play().catch(() => {}); camReady = true; camError(''); },
     onState: (t) => {
       const msg = { waiting: 'Waiting for the camera phone…', connecting: 'Connecting…', connected: 'Camera phone connected ✓', lost: 'Camera phone disconnected. Reopen the camera page on it.' }[t] || (t.indexOf('error:') === 0 ? 'Photo server: ' + t.slice(6) : t);
       $('pairState').textContent = msg;
       if (t === 'lost') camReady = false;
+      if (t === 'connected') setTimeout(camIdle, 300);
       if (screen === 'attract') camError(t === 'connected' ? '' : msg);
     } });
 }
@@ -229,7 +234,7 @@ async function startSession() {
     PBCheck.close(); $('count').textContent = ''; if (rtc) rtc.send({ type: 'tick', n: 0, label: '' });
     if (e === STOP) { PBWeb.toast('Stopped. Tap Start when you’re ready.'); show('attract'); }
     else { console.error(e); PBWeb.toast('Something went wrong with the camera. Try again.'); show('attract'); }
-  } finally { busy = false; stopNow = false; $('stopShoot').classList.add('hidden'); }
+  } finally { busy = false; stopNow = false; $('stopShoot').classList.add('hidden'); camIdle(); }
 }
 $('stopShoot').onclick = () => { stopNow = true; PBCheck.act('stop'); };
 const allStickers = () => (S.builtinStickers ? window.PB_STICKERS || [] : []).concat(S.myStickers || []);

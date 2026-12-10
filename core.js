@@ -15,6 +15,7 @@ const FONTS = ['PB Grotesk', 'PB Serif', 'PB DM', 'PB Groovy', 'PB Neon', 'PB Ma
 const uid = () => Math.random().toString(36).slice(2, 10);
 const txt = (text, x, y, size, extra) => Object.assign({ id: uid(), type: 'text', text, x, y, size, color: '#222222', font: 'Helvetica Neue', align: 'center', bold: true, italic: false }, extra || {});
 const slot = (x, y, w, h, shot, r, rot) => Object.assign({ id: uid(), type: 'slot', x, y, w, h, shot, r: r || 0 }, rot ? { rot } : {});
+const qrLayer = (x, y, s) => ({ id: uid(), type: 'qr', x, y, w: s, h: s });
 const artSlots = (k) => PBArt.L[k].map((s) => slot(s.x, s.y, s.w, s.h, s.shot, s.r, s.rot));
 
 const XMAS_TXT = { color: '#fffdf8', font: 'Georgia', italic: true };
@@ -28,8 +29,13 @@ const PRESETS = {
       [40, 400, 760, 1120].forEach((y, i) => L.push(slot(ox + 40, y, 520, 330, i + 1)));
       L.push(txt('{event}', ox + 300, 1560, 56), txt('{date}', ox + 300, 1650, 32, { bold: false, color: '#666666' }));
     });
-    return { name: 'Double strip', w: 1200, h: 1800, bg: '#ffffff', layers: L };
+    return { name: 'Double strip', w: 1200, h: 1800, bg: '#ffffff', half: true, layers: L }; // prints both, guests get one
   } },
+  // Katapult Digital Christmas Party: maroon strip (left) + black strip (right) on one 4R; guests get the left strip
+  kdXmas: { label: 'Katapult Christmas (2 strips on 4\u00d76)', make: () => ({ name: 'Katapult Christmas', w: 1200, h: 1800, bg: '#2a0b0b',
+    bgImage: window.PBKDXmas || null, half: true,
+    layers: [0, 600].reduce((L, ox) => L.concat([40, 385, 730, 1075].map((y, i) => slot(ox + 40, y, 520, 325, i + 1, 6))), [])
+      .concat([qrLayer(434, 1620, 130), qrLayer(636, 1620, 130)]) }) },
   grid: { label: '2\u00d72 grid (4\u00d76, 4 photos)', make: () => ({ name: '2\u00d72 grid', w: 1200, h: 1800, bg: '#ffffff',
     layers: [slot(50, 50, 535, 690, 1), slot(615, 50, 535, 690, 2), slot(50, 770, 535, 690, 3), slot(615, 770, 535, 690, 4),
       txt('{event}', 600, 1610, 84), txt('{date}', 600, 1715, 44, { bold: false, color: '#666666' })] }) },
@@ -96,6 +102,18 @@ function upgradeFrames(list, accent) {
   });
   return changed ? out : null;
 }
+// QR tile: white rounded square with the code (q = qrcode() object), or a stand-in pattern when q is null (editor preview)
+function drawQrTile(ctx, x, y, s, q) {
+  const pad = Math.round(s * 0.07), n = q ? q.getModuleCount() : 25, cell = (s - pad * 2) / n;
+  ctx.fillStyle = '#ffffff'; roundRect(ctx, x, y, s, s, Math.round(s * 0.08)); ctx.fill();
+  ctx.fillStyle = '#000000';
+  const dark = q ? (r, k) => q.isDark(r, k) : (r, k) => {
+    const eye = (a, b) => r >= a && r < a + 7 && k >= b && k < b + 7 && (r === a || r === a + 6 || k === b || k === b + 6 || (r >= a + 2 && r <= a + 4 && k >= b + 2 && k <= b + 4));
+    if ((r < 8 && k < 8) || (r < 8 && k >= n - 8) || (r >= n - 8 && k < 8)) return eye(0, 0) || eye(0, n - 7) || eye(n - 7, 0);
+    return ((r * 7 + k * 13 + r * k) % 5) < 2;
+  };
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (dark(r, k)) ctx.fillRect(Math.floor(x + pad + k * cell), Math.floor(y + pad + r * cell), Math.ceil(cell), Math.ceil(cell));
+}
 const shotsNeeded = (f) => Math.max(1, ...f.layers.filter((l) => l.type === 'slot').map((l) => l.shot | 0));
 const fontOf = (t) => `${t.italic ? 'italic ' : ''}${t.bold ? '700 ' : '400 '}${t.size}px "${t.font}", Helvetica, Arial, sans-serif`;
 function roundRect(ctx, x, y, w, h, r) {
@@ -122,6 +140,7 @@ function compose(f, shots, scale, opts) {
   const textLayers = [];
   for (const L of f.layers) {
     if (L.type === 'text') { textLayers.push(L); continue; }
+    if (L.type === 'qr') continue; // printed only (drawn by the desktop booth at print time)
     ctx.save();
     if (L.rot) { ctx.translate(L.x + L.w / 2, L.y + L.h / 2); ctx.rotate(L.rot * Math.PI / 180); ctx.translate(-(L.x + L.w / 2), -(L.y + L.h / 2)); }
     roundRect(ctx, L.x, L.y, L.w, L.h, L.r); ctx.clip();
@@ -135,6 +154,7 @@ function compose(f, shots, scale, opts) {
     ctx.restore();
   }
   const ov = art(f.overlay); if (ov) ctx.drawImage(ov, 0, 0, f.w, f.h);
+  if (opts.qrPreview) for (const L of f.layers) if (L.type === 'qr') drawQrTile(ctx, L.x, L.y, L.w, null);
   // text is drawn last so it sits above the overlay, but keeps its own order among texts
   for (const T of textLayers) {
     const str = hooks.fillTokens(T.text), pad = Math.min(f.w, f.h) * 0.04;
@@ -307,5 +327,5 @@ async function replaceBg(src, mask, S) {
   return c;
 }
 PBArt.fontsReady.then(() => hooks.onFonts && hooks.onFonts());
-window.PBCore = { guestShots, guestLink, KATAPULT_URL, sessionClip, sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
+window.PBCore = { qrLayer, drawQrTile, guestShots, guestLink, KATAPULT_URL, sessionClip, sessionGif, upgradeFrames, hooks, FILTERS, FONTS, PRESETS, uid, txt, slot, shotsNeeded, fontOf, roundRect, drawCover, compose, lookCss, processShot, loadSegmenter, segment, segLoaded: () => !!segmenter };
 })();

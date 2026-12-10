@@ -100,3 +100,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet-card p { font-weight: 700; margin: 12px 0; }
 .btns.col { flex-direction: column; }
 .btns.col .pill { flex: none; }
+
+/* camera phone: start-the-photos button, above the camera bar */
+#camShoot.cam-shoot { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); transform: translateX(-50%); margin: 0; z-index: 7; width: 150px; height: 150px; font-size: 28px; line-height: 1.05; }
+#camShoot.cam-shoot:active { transform: translateX(-50%) scale(.96); }
+#camShoot.cam-shoot.hidden { display: none; }
