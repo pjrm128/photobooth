@@ -26,6 +26,7 @@
   <button id="camFlip" class="chip">Switch camera</button>
   <span id="camState">Connecting to the booth…</span>
 </div>
+<div id="camNote" class="cam-note hidden"></div>
 <button id="camStop" class="chip cam-stop hidden">■ Stop</button>
 <button id="camShoot" class="sticker marker cam-shoot hidden">Take photos</button>
 <div id="camCount" class="count marker"></div>
@@ -54,7 +55,7 @@
     } catch (e) { $('camErr').textContent = 'Camera blocked: allow camera access for this page and try again.'; return; }
     video.srcObject = stream; await video.play().catch(() => {});
     video.classList.toggle('mirror', facing === 'user');
-    $('camIntro').classList.add('hidden'); $('camBar').classList.remove('hidden');
+    $('camIntro').classList.add('hidden'); $('camBar').classList.remove('hidden'); $('camShoot').classList.remove('hidden');
     try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (_) {}
     if (link) link.stop();
     link = PBRtc.join(Object.assign({}, o, {
@@ -65,7 +66,8 @@
         c.getContext('2d').drawImage(video, 0, 0); c.toBlob(res, 'image/jpeg', 0.92);
       }),
       onMessage: (m) => {
-        if (m.type === 'idle') { $('camShoot').classList.toggle('hidden', !m.on); $('camStop').classList.toggle('hidden', !m.shooting); }
+        if (m.type === 'idle') { $('camShoot').classList.toggle('hidden', !!m.shooting); $('camStop').classList.toggle('hidden', !m.shooting); }
+        if (m.type === 'startReply' && !m.ok) { const n = $('camNote'); n.textContent = m.reason; n.classList.remove('hidden'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.add('hidden'), 4000); $('camShoot').classList.remove('hidden'); }
         if (m.type === 'tick') { $('camCount').textContent = m.n > 0 ? m.n : ''; $('camLabel').textContent = m.label || ''; $('camLabel').classList.toggle('hidden', !m.label); }
         if (m.type === 'flash') { const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
       },
